@@ -22,6 +22,7 @@ import com.spaceproject.config.EngineConfig;
 import com.spaceproject.generation.FontLoader;
 import com.spaceproject.math.MyMath;
 import com.spaceproject.screens.GameScreen;
+import com.spaceproject.utility.DottedShapes;
 import com.spaceproject.utility.Mappers;
 
 import static com.spaceproject.screens.MyScreenAdapter.*;
@@ -113,7 +114,7 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
         shape.end();
 
         shape.begin(ShapeRenderer.ShapeType.Line);
-        drawOrbitPath();
+        drawOrbitPath(false);
 
         shape.setProjectionMatrix(projectionMatrix);
 
@@ -214,7 +215,12 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
         return width;
     }
 
-    private void drawOrbitPath() {
+    private void drawOrbitPath(boolean showLines) {
+        int orbitDashCount = 42;
+        float orbitDashRatio = 0.5f;
+        float antMarchMultiplier = 2;
+        float ringDimFactor = 0.35f;
+
         float alpha = MathUtils.clamp((cam.zoom / 150 / 2), 0, 1);
         if (MathUtils.isEqual(alpha, 0)) return;
 
@@ -265,9 +271,20 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
 
             if (orbit.parent != null) {
                 TransformComponent parentPos = Mappers.transform.get(orbit.parent);
-                shape.setColor(intersectsFacing ? highlight : lineColor);
-                shape.circle(parentPos.pos.x, parentPos.pos.y, orbit.radialDistance);
-                shape.line(parentPos.pos.x, parentPos.pos.y, transform.pos.x, transform.pos.y);
+                if (intersectsFacing) {
+                    cacheColor.set(lineColor).lerp(highlight, (float)Math.abs(Math.sin(accumulator)));
+                } else {
+                    cacheColor.set(lineColor);
+                    cacheColor.a *= ringDimFactor;
+                }
+                shape.setColor(cacheColor);
+                float bodyAngle = MathUtils.atan2(transform.pos.y - parentPos.pos.y, transform.pos.x - parentPos.pos.x);
+                DottedShapes.dottedCircle(shape, parentPos.pos.x, parentPos.pos.y, orbit.radialDistance,
+                        orbitDashCount, orbitDashRatio, bodyAngle * antMarchMultiplier);
+                if (showLines) {
+                DottedShapes.dottedLine(shape, parentPos.pos.x, parentPos.pos.y, transform.pos.x, transform.pos.y,
+                        orbitDashCount, orbitDashRatio, 0);
+                }
             }
 
             AsteroidBeltComponent stellarDisk = Mappers.asteroidBelt.get(entity);
@@ -285,7 +302,9 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
             float dist = transform.pos.dst(parentTransform.pos);
             stationColor.a = alpha;
             shape.setColor(stationColor);
-            shape.circle(parentTransform.pos.x, parentTransform.pos.y, dist);
+            float stationAngle = MathUtils.atan2(transform.pos.y - parentTransform.pos.y, transform.pos.x - parentTransform.pos.x);
+            DottedShapes.dottedCircle(shape, parentTransform.pos.x, parentTransform.pos.y, dist,
+                    orbitDashCount, orbitDashRatio, stationAngle * antMarchMultiplier);
         }
 
         accumulator += 3 * Gdx.graphics.getDeltaTime();
