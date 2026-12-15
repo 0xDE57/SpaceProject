@@ -469,11 +469,13 @@ public class Box2DContactListener implements ContactListener {
         health.lastHitTime = GameScreen.getGameTimeCurrent();
         health.lastHitSource = source;
         health.health -= damage;
+        boolean destroyed = false;
         if (health.health <= 0) {
             if (SpaceProject.configManager.getConfig(DebugConfig.class).invincible && Mappers.controlFocus.get(entity) != null) {
                 health.health = health.maxHealth; //debug hack!!!!!
                 Gdx.app.log(Box2DContactListener.class.getSimpleName(),"saved your life");
             } else {
+                destroyed = true;
                 destroy(engine, entity, source, damagedBody);
             }
         } else {
@@ -494,7 +496,7 @@ public class Box2DContactListener implements ContactListener {
             //if (cannon.heat < 0) cannon.heat = 0;
         }
 
-        HUDSystem.damageMarker(location, damage);
+        HUDSystem.damageMarker(location, damage, destroyed);
         return health;
     }
     

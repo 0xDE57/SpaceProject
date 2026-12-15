@@ -14,7 +14,10 @@ import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.*;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.Pool;
 import com.spaceproject.components.AsteroidComponent;
 import com.spaceproject.components.HealthComponent;
 import com.spaceproject.components.ItemComponent;
@@ -53,6 +56,58 @@ public class AsteroidBatchRenderSystem extends IteratingSystem implements Dispos
     
     boolean debugRenderTriangleQuality = false;
     
+    //ghost polygons: when an asteroid is destroyed, its shape lingers as a ghost that shrinks and fades out
+    static class Ghost implements Pool.Poolable {
+        float[] localVerts; //polygon vertices relative to centroid (reused across pool cycles)
+        float[] drawVerts; //scratch buffer, transformed verts sent to shape drawer (reused across pool cycles)
+        int count;
+        float cx, cy; //centroid world position
+        float velX, velY; //drift with the destroyed asteroid's momentum
+        float angle; //degrees
+        float angularVel; //degrees per second
+        float red, green, blue;
+        float life;
+        
+        void init(AsteroidComponent asteroid, Vector2 pos, Vector2 vel, float parentAngle, float parentAngularVel, Vector2 centroid) {
+            float[] src = asteroid.polygon.getVertices();
+            count = src.length;
+            if (localVerts == null || localVerts.length < count) {
+                localVerts = new float[count];
+                drawVerts = new float[count];
+            }
+            //copy verts relative to centroid so the ghost can scale about its center
+            GeometryUtils.polygonCentroid(src, 0, count, centroid);
+            for (int i = 0; i < count; i += 2) {
+                localVerts[i] = src[i] - centroid.x;
+                localVerts[i + 1] = src[i + 1] - centroid.y;
+            }
+            cx = centroid.rotateRad(parentAngle).x + pos.x;
+            cy = centroid.y + pos.y;
+            velX = vel.x;
+            velY = vel.y;
+            angle = parentAngle * MathUtils.radiansToDegrees;
+            angularVel = parentAngularVel * MathUtils.radiansToDegrees;
+            red = asteroid.color.r;
+            green = asteroid.color.g;
+            blue = asteroid.color.b;
+            life = GHOST_LIFE;
+        }
+        
+        @Override
+        public void reset() {
+            //all primitives except owned buffers, nothing to release
+            // https://libgdx.com/wiki/articles/memory-management#object-pooling
+        }
+    }
+    
+    static final float GHOST_LIFE = 0.25f;
+    static final float GHOST_GROWTH = -1f;
+    static final int GHOST_MAX = 100;
+    
+    final Array<Ghost> ghosts = new Array<>(false, 64);
+    final Pool<Ghost> ghostPool = new DefaultPool<>(Ghost::new, 4, GHOST_MAX);
+    final Vector2 ghostCentroid = new Vector2();
+    
     public AsteroidBatchRenderSystem() {
         super(Family.all(AsteroidComponent.class, TransformComponent.class).get());
         
@@ -80,6 +135,7 @@ public class AsteroidBatchRenderSystem extends IteratingSystem implements Dispos
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         
         batch.begin();
+        renderGhosts(deltaTime); //under the asteroids
         super.update(deltaTime);
         batch.end();
         
@@ -256,6 +312,48 @@ public class AsteroidBatchRenderSystem extends IteratingSystem implements Dispos
             shapeDrawer.filledPolygon(polygon);
             shapeDrawer.setColor(asteroid.color);
             shapeDrawer.polygon(polygon, lineWidth, JoinType.NONE);
+        }
+    }
+    
+    public void addGhost(AsteroidComponent asteroid, Vector2 pos, Vector2 vel, float angle, float angularVelocity) {
+        if (ghosts.size >= GHOST_MAX) {
+            ghostPool.free(ghosts.removeIndex(0));//remove oldest ghost
+        }
+        Ghost ghost = ghostPool.obtain();
+        ghost.init(asteroid, pos, vel, angle, angularVelocity, ghostCentroid);
+        ghosts.add(ghost);
+    }
+    
+    private void renderGhosts(float deltaTime) {
+        for (int i = ghosts.size - 1; i >= 0; i--) {
+            Ghost ghost = ghosts.get(i);
+            ghost.life -= deltaTime;
+            
+            float progress = 1 - ghost.life / GHOST_LIFE;
+            float scale = 1 + GHOST_GROWTH * progress;
+            if (scale <= 0) {
+                ghosts.removeIndex(i);
+                ghostPool.free(ghost);
+                continue;
+            }
+            //drift with momentum of the destroyed asteroid
+            ghost.cx += ghost.velX * deltaTime;
+            ghost.cy += ghost.velY * deltaTime;
+            ghost.angle += ghost.angularVel * deltaTime;
+            
+            float radians = ghost.angle * MathUtils.degreesToRadians;
+            float cos = (float)Math.cos(radians) * scale;
+            float sin = (float)Math.sin(radians) * scale;
+            for (int v = 0; v < ghost.count; v += 2) {
+                float x = ghost.localVerts[v];
+                float y = ghost.localVerts[v + 1];
+                ghost.drawVerts[v] = x * cos - y * sin + ghost.cx;
+                ghost.drawVerts[v + 1] = x * sin + y * cos + ghost.cy;
+            }
+            
+            tempColor.set(ghost.red, ghost.green, ghost.blue, MathUtils.clamp(scale, 0, 1));
+            shapeDrawer.setColor(tempColor);
+            shapeDrawer.filledPolygon(ghost.drawVerts, 0, ghost.count);
         }
     }
     

@@ -51,13 +51,15 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         public float x, y;
         public long timestamp;
         public boolean project;
+        public boolean destroy;
 
-        public void init(float x, float y, float damage, long lastHitTime, boolean project) {
+        public void init(float x, float y, float damage, long lastHitTime, boolean project, boolean destroy) {
             this.x = x;
             this.y = y;
             this.damage = damage;
             this.timestamp = lastHitTime;
             this.project = project;
+            this.destroy = destroy;
         }
 
         @Override
@@ -1090,7 +1092,13 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
                 x = tempProj.x;
                 y = tempProj.y;
             }
-            cacheColor.set(1, 0, 0, 1).lerp(Color.CLEAR, (float) (GameScreen.getGameTimeCurrent() - text.timestamp) / damageTime);
+            //red by default, magenta when the hit was a kill
+            if (text.destroy) {
+                cacheColor.set(1, 0, 1, 1);
+            } else {
+                cacheColor.set(1, 0, 0, 1);
+            }
+            cacheColor.lerp(Color.CLEAR, (float) (GameScreen.getGameTimeCurrent() - text.timestamp) / damageTime);
             inventoryFont.setColor(cacheColor);
             sb.setLength(0);
             sb.append((int)text.damage);
@@ -1104,10 +1112,14 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
     }
 
     public static void damageMarker(Vector2 pos, float damage) {
+        damageMarker(pos, damage, false);
+    }
+    
+    public static void damageMarker(Vector2 pos, float damage, boolean destroy) {
         if (!showDamageNumbers || !drawHud) return;
         //https://libgdx.com/wiki/articles/memory-management#object-pooling
         DamageText test = numbersPool.obtain();
-        test.init(pos.x, pos.y, damage, GameScreen.getGameTimeCurrent(), true);
+        test.init(pos.x, pos.y, damage, GameScreen.getGameTimeCurrent(), true, destroy);
         activeNumbers.add(test);
         activePeak = Math.max(activePeak, activeNumbers.size);
     }

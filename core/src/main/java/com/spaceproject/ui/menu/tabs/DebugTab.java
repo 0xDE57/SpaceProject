@@ -91,6 +91,13 @@ public class DebugTab extends HotKeyTab {
                 debugCFG.glassOnly = toggleGlassOnly.isChecked();
             }
         });
+        final VisCheckBox toggleGhostPolygons = new VisCheckBox("asteroid ghost polygons", debugCFG.drawAsteroidGhosts);
+        toggleGhostPolygons.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                debugCFG.drawAsteroidGhosts = toggleGhostPolygons.isChecked();
+            }
+        });
         final VisCheckBox toggleRegBodies = new VisCheckBox("regular bodies (experimental)", debugCFG.spawnRegularBodies);
         toggleRegBodies.addListener(new ChangeListener() {
             @Override
@@ -270,7 +277,8 @@ public class DebugTab extends HotKeyTab {
         getContentTable().add(toggleSliceSingle).left().row();
         getContentTable().add(toggleAsteroidSpawn).left();
         getContentTable().add(toggleAsteroidCluster).left();
-        getContentTable().add(toggleGlassOnly).left().row();
+        getContentTable().add(toggleGlassOnly).left();
+        getContentTable().add(toggleGhostPolygons).left().row();
         getContentTable().add(toggleRegBodies).left();
         getContentTable().add(toggleRhombus).left().row();
         //getContentTable().add(background) solid color? grid color? also locked parralax test?

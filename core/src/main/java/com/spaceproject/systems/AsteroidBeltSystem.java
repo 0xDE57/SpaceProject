@@ -73,7 +73,7 @@ public class AsteroidBeltSystem extends EntitySystem {
     private final SimpleTimer lastSpawnedTimer = new SimpleTimer(1000);
     private final Pool<AsteroidRemovedQueue> removePool = new DefaultPool<>(AsteroidRemovedQueue::new, 4, 100);
     private final Array<AsteroidRemovedQueue> spawnQ = new Array<>(false, 100);
-
+ 
     private final DelaunayTriangulator delaunay = new DelaunayTriangulator();
     private final float minAsteroidSize = 100; //anything smaller than this will not create more
     private final float maxDriftAngle = 0.05f; //angular drift when shatter
@@ -226,6 +226,12 @@ public class AsteroidBeltSystem extends EntitySystem {
     private void asteroidDestroyed(AsteroidComponent asteroid, Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel) {
         if (asteroid.area >= minAsteroidSize) {
             shatterAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid);
+        } else {
+            //too small to shatter into children: spawn fading ghost polygon (before drop code mutates parentPos below)
+            DebugConfig debug = SpaceProject.configManager.getConfig(DebugConfig.class);
+            if (debug.drawAsteroidGhosts) {
+                getEngine().getSystem(AsteroidBatchRenderSystem.class).addGhost(asteroid, parentPos, parentVel, parentAngle, parentAngularVel);
+            }
         }
         //todo: pool drops
         GeometryUtils.polygonCentroid(asteroid.polygon.getVertices(), 0, asteroid.polygon.getVertices().length, center);
