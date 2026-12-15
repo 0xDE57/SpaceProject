@@ -15,4 +15,5 @@ drawContacts: true
 drawOrbitPath: false
 drawMousePos: false
 drawEntityList: false
+deathFreezeScreen: false
 }

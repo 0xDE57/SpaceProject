@@ -1,6 +1,10 @@
 package com.spaceproject.systems;
 
+import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.ashley.core.Family;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -10,6 +14,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.Disposable;
+import com.spaceproject.components.RespawnComponent;
 import com.spaceproject.screens.GameScreen;
 import com.spaceproject.ui.SpaceBackgroundTile;
 import com.spaceproject.ui.SpaceBackgroundTile.TileType;
@@ -42,6 +47,8 @@ public class SpaceParallaxSystem extends EntitySystem implements Disposable {
     private static final int tileSize = 512;//1024;//
     private int surroundX, surroundY;// how many tiles to load around center tile
     private final ShaderProgram spaceShader;
+    //death marker entities present when player is destroyed (grayscale tiles until respawn)
+    private ImmutableArray<Entity> respawnMarkers;
 
     
     public SpaceParallaxSystem() {
@@ -75,18 +82,25 @@ public class SpaceParallaxSystem extends EntitySystem implements Disposable {
     }
 
     @Override
+    public void addedToEngine(Engine engine) {
+        respawnMarkers = engine.getEntitiesFor(Family.all(RespawnComponent.class).get());
+    }
+
+    @Override
     public void update(float delta) {
         // load and unload tiles
         updateTiles();
 
         //update shader
         float invert = GameScreen.isHyper() ? 1 : 0;
+        float grayscale = respawnMarkers.size() > 0 ? 1 : 0;
         CameraSystem cam = getEngine().getSystem(CameraSystem.class);
         float min = 0.30f;
         float blend = MathUtils.map(1, CameraSystem.getZoomForLevel(cam.getMaxZoomLevel()),min, 1, Math.max(GameScreen.cam.zoom, 1));
         spaceShader.bind();
         spaceShader.setUniformf("u_blend", blend);
         spaceShader.setUniformf("u_invert", invert);
+        spaceShader.setUniformf("u_grayscale", grayscale);
 
         //draw
         projectionMatrix.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());

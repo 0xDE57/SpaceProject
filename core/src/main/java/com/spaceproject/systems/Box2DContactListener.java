@@ -611,7 +611,11 @@ public class Box2DContactListener implements ContactListener {
         ProjectileHitRenderSystem.hit(transform.pos.x, transform.pos.y, Color.RED);
         Gdx.app.debug(Box2DContactListener.class.getSimpleName(), "create respawn(" + respawn.reason + ") marker: " + DebugUtil.objString(respawnEntity) + " for " + DebugUtil.objString(entity));
         
-        engine.getSystem(ClearScreenSystem.class).setProcessing(false);
+        //freeze frame on death (debug toggle), otherwise keep clearing normally
+        DebugConfig debugCFG = SpaceProject.configManager.getConfig(DebugConfig.class);
+        if (debugCFG.deathFreezeScreen) {
+            engine.getSystem(ClearScreenSystem.class).setProcessing(false);
+        }
         //engine.getSystem(SpaceParallaxSystem.class).setProcessing(false);
     }
 
