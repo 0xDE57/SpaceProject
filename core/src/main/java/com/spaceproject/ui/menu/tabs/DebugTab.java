@@ -203,6 +203,30 @@ public class DebugTab extends HotKeyTab {
                 debugCFG.drawOrbitPath = toggleOrbitPath.isChecked();
             }
         });
+
+        final VisCheckBox toggleBeltOutlines = new VisCheckBox("belt outlines", debugCFG.drawBeltOutlines);
+        toggleBeltOutlines.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                debugCFG.drawBeltOutlines = toggleBeltOutlines.isChecked();
+            }
+        });
+
+        final VisCheckBox toggleBeltTriangles = new VisCheckBox("belt triangles", debugCFG.drawBeltTriangles);
+        toggleBeltTriangles.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                debugCFG.drawBeltTriangles = toggleBeltTriangles.isChecked();
+            }
+        });
+
+        final VisCheckBox toggleBeltRainbow = new VisCheckBox("belt rainbow", debugCFG.beltRainbowColors);
+        toggleBeltRainbow.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                debugCFG.beltRainbowColors = toggleBeltRainbow.isChecked();
+            }
+        });
         
         
         final VisCheckBox toggleMousePos = new VisCheckBox("show mouse pos", debugCFG.drawMousePos);
@@ -267,6 +291,9 @@ public class DebugTab extends HotKeyTab {
         getContentTable().add(togglePos).left();
         getContentTable().add(toggleComponentList).left().row();
         getContentTable().add(toggleOrbitPath).left().row();
+        getContentTable().add(toggleBeltOutlines).left();
+        getContentTable().add(toggleBeltTriangles).left();
+        getContentTable().add(toggleBeltRainbow).left().row();
         getContentTable().add(new Separator()).fillX();
         getContentTable().add(new Separator()).fillX();
         getContentTable().add(new Separator()).fillX();

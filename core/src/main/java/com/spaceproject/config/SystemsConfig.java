@@ -66,6 +66,7 @@ public class SystemsConfig extends Config {
         // - clear screen -> clear color and depth buffer, then repaint solid color. clears display between frames
         // - cam update -> move, zoom, and update camera
         // - parallax grid render -> "under-hud" / frame of reference / debug tool
+        // - asteroid belt render -> gradient ring fill (own PolygonSpriteBatch), over grid, under sprites
         // - sprite 2D renderer -> render regular textures no shader
         // - sprite 2D shader renderer -> render textures with shader applied
         // - trail render -> render movement paths, mostly for debug and frame of reference.
@@ -87,6 +88,7 @@ public class SystemsConfig extends Config {
         systems.add(new SysCFG(SpaceStationSystem.class, 102, false, true, false));
         systems.add(new SysCFG(SpaceParallaxSystem.class, 105, false, true, false));
         //systems.add(new SysCFG(SpaceDustSystem.class, 106, false, true, false, true, true));
+        systems.add(new SysCFG(AsteroidBeltRenderSystem.class, 118, false, true, false));
         systems.add(new SysCFG(WorldRenderingSystem.class, 110, false, false, true));
         systems.add(new SysCFG(TileGridSystem.class, 111, false, false, true));
         systems.add(new SysCFG(Sprite2DRenderSystem.class, 119, false, true, true));

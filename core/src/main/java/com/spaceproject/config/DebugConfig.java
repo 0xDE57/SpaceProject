@@ -22,6 +22,9 @@ public class DebugConfig extends Config {
     public boolean drawContacts;
     public boolean drawOrbitPath;
     public boolean drawMousePos;
+    public boolean drawBeltOutlines;
+    public boolean drawBeltTriangles;
+    public boolean beltRainbowColors;
     public boolean infiniteFire;
     public boolean invincible;
     public boolean reflectAsteroidColor;
@@ -51,6 +54,9 @@ public class DebugConfig extends Config {
         drawContacts = true;
         drawOrbitPath = false;
         drawMousePos = false;
+        drawBeltOutlines = false;
+        drawBeltTriangles = false;
+        beltRainbowColors = false;
         invincible = false;
         infiniteFire = false;
         reflectAsteroidColor = false;

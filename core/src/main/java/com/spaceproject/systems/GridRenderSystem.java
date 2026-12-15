@@ -74,7 +74,7 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont subFont;
     private final GlyphLayout layout = new GlyphLayout();
-    
+
     public GridRenderSystem() {
         FreeTypeFontGenerator.FreeTypeFontParameter parameter2 = new FreeTypeFontGenerator.FreeTypeFontParameter();
         parameter2.size = 10;
@@ -285,14 +285,6 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
                 DottedShapes.dottedLine(shape, parentPos.pos.x, parentPos.pos.y, transform.pos.x, transform.pos.y,
                         orbitDashCount, orbitDashRatio, 0);
                 }
-            }
-
-            AsteroidBeltComponent stellarDisk = Mappers.asteroidBelt.get(entity);
-            if (stellarDisk != null) {
-                Vector2 pos = Mappers.transform.get(entity).pos;
-                shape.setColor(gridColorB);
-                shape.circle(pos.x, pos.y, stellarDisk.radius - (stellarDisk.bandWidth / 2));
-                shape.circle(pos.x, pos.y, stellarDisk.radius + (stellarDisk.bandWidth / 2));
             }
         }
 
