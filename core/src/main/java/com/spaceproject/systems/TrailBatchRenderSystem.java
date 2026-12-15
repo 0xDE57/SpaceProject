@@ -108,12 +108,6 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
 
     @Override
     public void update(float deltaTime) {
-        //warning: system coupling -> todo: use signals?
-        HUDSystem hudSystem = getEngine().getSystem(HUDSystem.class);
-        if (hudSystem != null && !hudSystem.isDraw()) {
-            return;
-        }
-    
         alpha = MathUtils.clamp((GameScreen.cam.zoom / 100), 0, 1);
         if (MathUtils.isEqual(alpha, 0)) return;
         
