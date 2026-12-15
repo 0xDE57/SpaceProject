@@ -68,7 +68,9 @@ public class SystemsConfig extends Config {
         // - parallax grid render -> "under-hud" / frame of reference / debug tool
         // - sprite 2D renderer -> render regular textures no shader
         // - sprite 2D shader renderer -> render textures with shader applied
-        // - trail render -> render movement paths, mostly for debug and frame of reference - todo: trail should render on top of planets but below other sprites, if trail is changed to spritebatch it could use z-order ?
+        // - trail render -> render movement paths, mostly for debug and frame of reference.
+        //   rendered after sprite renderers so trails draw on top of planets and sprites.
+        //   trails use their own batch (PolygonSpriteBatch), so they can't share z-order sorting with sprites.
         // - asteroid renderer -> custom shaperenderer to draw filled polygons
         // - sprite 3D renderer -> render 3d meshes with no shader
         // - todo: sprite 3D shader renderer -> render 3d meshes with shader applied
@@ -87,12 +89,12 @@ public class SystemsConfig extends Config {
         //systems.add(new SysCFG(SpaceDustSystem.class, 106, false, true, false, true, true));
         systems.add(new SysCFG(WorldRenderingSystem.class, 110, false, false, true));
         systems.add(new SysCFG(TileGridSystem.class, 111, false, false, true));
-        //systems.add(new SysCFG(TrailShapeRenderSystem.class, 112, false, true, true));
-        systems.add(new SysCFG(TrailBatchRenderSystem.class, 113, false, true, true));
         systems.add(new SysCFG(Sprite2DRenderSystem.class, 119, false, true, true));
         systems.add(new SysCFG(Sprite2DShaderRenderSystem.class, 120, false, true, true));
         systems.add(new SysCFG(AsteroidBatchRenderSystem.class, 121, false, true, false));
-        //systems.add(new SysCFG(AsteroidShapeRenderSystem.class, 122, false, true, false));
+        //systems.add(new SysCFG(AsteroidShapeRenderSystem.class, 121, false, true, false));
+        //systems.add(new SysCFG(TrailShapeRenderSystem.class, 122, false, true, true));
+        systems.add(new SysCFG(TrailBatchRenderSystem.class, 122, false, true, true));
         systems.add(new SysCFG(LaserSystem.class, 123, true, true, true));
         systems.add(new SysCFG(TractorBeamSystem.class, 124, true, true, true));
         systems.add(new SysCFG(ProjectileHitRenderSystem.class, 125, false, true, true));
