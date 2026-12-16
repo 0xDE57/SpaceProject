@@ -210,8 +210,7 @@ public class AsteroidBeltSystem extends EntitySystem {
         AsteroidRemovedQueue remove = removePool.obtain();
         remove.init(asteroid, pos, vel, angle, angularVel);
         spawnQ.add(remove);
-        
-        getEngine().getSystem(SoundSystem.class).asteroidShatter(asteroid.composition);
+        //NOTE: shatter sound deferred to asteroidDestroyed() where drop/no-drop is known
     }
 
     private void processAsteroidDestructionQueue() {
@@ -224,8 +223,9 @@ public class AsteroidBeltSystem extends EntitySystem {
     }
 
     private void asteroidDestroyed(AsteroidComponent asteroid, Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel) {
+        int childrenCreated = 0;
         if (asteroid.area >= minAsteroidSize) {
-            shatterAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid);
+            childrenCreated = shatterAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid);
         } else {
             //too small to shatter into children: spawn fading ghost polygon (before drop code mutates parentPos below)
             DebugConfig debug = SpaceProject.configManager.getConfig(DebugConfig.class);
@@ -233,11 +233,16 @@ public class AsteroidBeltSystem extends EntitySystem {
                 getEngine().getSystem(AsteroidBatchRenderSystem.class).addGhost(asteroid, parentPos, parentVel, parentAngle, parentAngularVel);
             }
         }
-        //todo: pool drops
-        GeometryUtils.polygonCentroid(asteroid.polygon.getVertices(), 0, asteroid.polygon.getVertices().length, center);
-        center.rotateRad(parentAngle);
-        Entity drop = EntityBuilder.dropResource(parentPos.add(center), parentVel, asteroid.composition, asteroid.color);
-        getEngine().addEntity(drop);
+        //only drop when no children were created, otherwise the children carry the resources
+        boolean dropped = childrenCreated == 0;
+        if (dropped) {
+            //todo: pool drops
+            GeometryUtils.polygonCentroid(asteroid.polygon.getVertices(), 0, asteroid.polygon.getVertices().length, center);
+            center.rotateRad(parentAngle);
+            Entity drop = EntityBuilder.dropResource(parentPos.add(center), parentVel, asteroid.composition, asteroid.color);
+            getEngine().addEntity(drop);
+        }
+        getEngine().getSystem(SoundSystem.class).asteroidShatter(asteroid.composition);
     }
 
     private Entity spawnAsteroid(float x, float y, float velX, float velY) {
@@ -455,7 +460,7 @@ public class AsteroidBeltSystem extends EntitySystem {
         return newPoly;
     }
     
-    private void shatterAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroid) {
+    private int shatterAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroid) {
         //create new polygons from vertices + center point to "sub shatter" into smaller polygon shards
         float[] vertices = asteroid.polygon.getVertices();
         
@@ -480,10 +485,10 @@ public class AsteroidBeltSystem extends EntitySystem {
                 break;
         }
         
-        spawnChildAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid, newPoly);
+        return spawnChildAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid, newPoly);
     }
 
-    private void spawnChildAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroidComponent, float[] vertices) {
+    private int spawnChildAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroidComponent, float[] vertices) {
         /*
         NOTE: Box2D expects Polygons vertices are stored with a counterclockwise winding (CCW).
         We must be careful because the notion of CCW is with respect to a right-handed
@@ -504,6 +509,7 @@ public class AsteroidBeltSystem extends EntitySystem {
         */
         
         ShortArray triangleIndices = delaunay.computeTriangles(vertices, false);
+        int childrenCreated = 0;
         //create cells for each triangle
         for (int index = 0; index < triangleIndices.size; index += 3) {
             int p1 = triangleIndices.get(index) * 2;
@@ -528,15 +534,7 @@ public class AsteroidBeltSystem extends EntitySystem {
             
             float childArea = GeometryUtils.triangleArea(hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]);
             if (childArea < 1) {
-                //if too small just drop a resource
-                GeometryUtils.triangleCentroid(
-                    hull[0], hull[1],
-                    hull[2], hull[3],
-                    hull[4], hull[5],
-                    center);
-                childCenter.set(center).rotateRad(parentAngle).add(parentPos);
-                Entity drop = EntityBuilder.dropResource(childCenter, parentVel, asteroidComponent.composition, asteroidComponent.color);
-                getEngine().addEntity(drop);
+                //too small to spawn a child: no drop here, caller spawns a single drop if no children were created
                 continue;
             }
             /*
@@ -577,6 +575,7 @@ public class AsteroidBeltSystem extends EntitySystem {
                 hull, asteroidComponent.composition, true);
             
             getEngine().addEntity(childAsteroid);
+            childrenCreated++;
             
             //fracture damage model: should extra damage be passed down to children?
             //eg: parent hp = 100, takes 150 damage = 50 damage
@@ -587,6 +586,7 @@ public class AsteroidBeltSystem extends EntitySystem {
             //we could also pre sub shatter further depending on how much damage is done? since we already know the what the child
             //bodies will be under the current simplified delaunay-based shatter.
         }
+        return childrenCreated;
     }
 
     @Override
