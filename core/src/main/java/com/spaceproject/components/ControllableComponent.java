@@ -13,6 +13,7 @@ public class ControllableComponent implements Component {
     
     public float movementMultiplier;//analog control [0-1]
     public float angleTargetFace;
+    public boolean autoFaceMode;
     
     //actions
     public boolean attack;

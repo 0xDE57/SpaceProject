@@ -60,7 +60,7 @@ public class ShipControlSystem extends IteratingSystem {
         }
         
         //rotate ship
-        if (!control.moveBack)
+        if (!control.moveBack || !control.autoFaceMode)
             faceTarget(control, physics, deltaTime);
 
         if (!canControlShip(entity)) {
@@ -71,9 +71,11 @@ public class ShipControlSystem extends IteratingSystem {
         
         float angle = physics.body.getAngle();
         if (control.moveBack) {
-            float velocityAngle = physics.body.getLinearVelocity().angleRad();
-            control.angleTargetFace = velocityAngle;
-            faceTarget(control, physics, deltaTime);
+            if (control.autoFaceMode) {
+                float velocityAngle = physics.body.getLinearVelocity().angleRad();
+                control.angleTargetFace = velocityAngle;
+                faceTarget(control, physics, deltaTime);
+            }
             angle += 180 * MathUtils.degRad;
         } else {
             if (control.moveLeft && !control.moveRight && !control.moveForward) angle += 90 * MathUtils.degRad;

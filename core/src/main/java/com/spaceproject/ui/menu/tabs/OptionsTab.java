@@ -1,5 +1,8 @@
 package com.spaceproject.ui.menu.tabs;
 
+import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.Family;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
@@ -11,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.kotcrab.vis.ui.widget.*;
 import com.kotcrab.vis.ui.widget.tabbedpane.Tab;
 import com.spaceproject.SpaceProject;
+import com.spaceproject.components.ControllableComponent;
 import com.spaceproject.config.EngineConfig;
 import com.spaceproject.config.KeyConfig;
 import com.spaceproject.math.MyMath;
@@ -19,6 +23,7 @@ import com.spaceproject.systems.CameraSystem;
 import com.spaceproject.systems.ControllerInputSystem;
 import com.spaceproject.systems.HUDSystem;
 import com.spaceproject.systems.SoundSystem;
+import com.spaceproject.utility.Mappers;
 
 //Controller tab?
 public class OptionsTab extends Tab {
@@ -110,6 +115,17 @@ public class OptionsTab extends Tab {
             }
         });
 
+        final VisCheckBox toggleAutoFace = new VisCheckBox("auto face on brake", false);
+        toggleAutoFace.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                ImmutableArray<Entity> entities = GameScreen.getEngine().getEntitiesFor(Family.all(ControllableComponent.class).get());
+                for (Entity entity : entities) {
+                    Mappers.controllable.get(entity).autoFaceMode = toggleAutoFace.isChecked();
+                }
+            }
+        });
+
 
         content.add(volumeText).padTop(6).row();
         content.add(volumeSlider).fillX().padBottom(6).row();
@@ -122,6 +138,7 @@ public class OptionsTab extends Tab {
         content.add(toggleDamageNumbers).left().row();
         content.add(toggleCameraLerp).left().row();
         content.add(toggleControllerVibrate).left().row();
+        content.add(toggleAutoFace).left().row();
         content.pack();
 
         /*
