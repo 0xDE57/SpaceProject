@@ -147,6 +147,17 @@ public class OptionsTab extends Tab {
             }
         });
 
+        final VisLabel aimFollowDelayText = new VisLabel("auto-face delay: " + entityConfig.aimFollowDelay + "s");
+        final VisSlider aimFollowDelaySlider = new VisSlider(0, 5, 0.25f, false);
+        aimFollowDelaySlider.setValue(entityConfig.aimFollowDelay);
+        aimFollowDelaySlider.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                entityConfig.aimFollowDelay = aimFollowDelaySlider.getValue();
+                aimFollowDelayText.setText("auto-face delay: " + entityConfig.aimFollowDelay + "s");
+            }
+        });
+
         final VisCheckBox toggleWorldRelative = new VisCheckBox("world-relative movement (WASD = screen directions)", entityConfig.keyboardWorldRelative);
         toggleWorldRelative.addListener(new ChangeListener() {
             @Override
@@ -173,6 +184,8 @@ public class OptionsTab extends Tab {
         content.add(toggleAutoFace).left().row();
         content.add(toggleDoubleTapDodge).left().row();
         content.add(toggleTwinStick).left().row();
+        content.add(aimFollowDelayText).left().padTop(6).row();
+        content.add(aimFollowDelaySlider).fillX().padBottom(6).row();
         content.add(toggleWorldRelative).left().row();
         content.pack();
 

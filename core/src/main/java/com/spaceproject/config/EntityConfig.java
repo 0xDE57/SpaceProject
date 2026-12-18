@@ -15,6 +15,8 @@ public class EntityConfig extends Config {
     //public boolean dodgeOnDodgeKey;
     public boolean controllerTwinStick;
     public boolean keyboardWorldRelative;
+    //seconds of thrusting before twin-stick auto-face re-engages after the aim stick takes over
+    public float aimFollowDelay;
     
     //ship
     public int shipSizeMin;
@@ -45,6 +47,7 @@ public class EntityConfig extends Config {
         //dodgeOnDodgeKey = true;
         controllerTwinStick = true;
         keyboardWorldRelative = false;
+        aimFollowDelay = 3f;
         
         shipSizeMin = 10/2;
         shipSizeMax = 36/2;

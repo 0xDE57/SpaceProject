@@ -53,8 +53,7 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
     private static final float ZOOM_HOLD_TIME = 0.2f;//seconds before a stick click hold becomes smooth zoom
     private static final float SMOOTH_ZOOM_RATE = 1.5f;//relative zoom change per second while holding
     private boolean autoFacing = true;//twin-stick: facing tracks travel direction, until the aim stick takes over
-    private float followCharge = 0;//seconds of thrusting without aiming/firing, fills toward AIM_FOLLOW_DELAY
-    private static final float AIM_FOLLOW_DELAY = 3f;//thrust this long before auto-face engages, pauses while firing or idle
+    private float followCharge = 0;//seconds of thrusting without aiming/firing, fills toward entityCFG.aimFollowDelay
 
     private ImmutableArray<Entity> players;
     
@@ -104,7 +103,7 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         }
         
         //twin-stick auto-face: facing tracks travel direction, once engaged it holds through firing;
-        //only the aim stick takes over. re-engagement needs AIM_FOLLOW_DELAY of thrusting,
+        //only the aim stick takes over. re-engagement needs entityCFG.aimFollowDelay of thrusting,
         //which neither firing nor idling accumulates. gated on controller focus, else this would
         //hijack facing from the mouse when keyboard world-relative movement sets moveDirActive
         if (entityCFG.controllerTwinStick && getEngine().getSystem(DesktopInputSystem.class).getControllerHasFocus() && players.size() > 0) {
@@ -124,7 +123,7 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
                 followCharge = 0;
             } else if (control.moveDirActive) {
                 followCharge += deltaTime;
-                if (followCharge >= AIM_FOLLOW_DELAY) {
+                if (followCharge >= entityCFG.aimFollowDelay) {
                     autoFacing = true;
                 }
             }
