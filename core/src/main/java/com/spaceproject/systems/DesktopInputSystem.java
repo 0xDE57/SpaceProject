@@ -181,10 +181,8 @@ public class DesktopInputSystem extends EntitySystem implements InputProcessor {
             return true;
         }
 
-        if (keycode == keyCFG.dodge) {
-            BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
-            if (barrelRoll == null)
-                return false;//not a ship, let other handlers use this key, ie: character dash
+        BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+        if (keycode == keyCFG.dodge && barrelRoll != null) {
             if (keyDown) {
                 //cancel hyperdrive if active
                 HyperDriveComponent hyper = Mappers.hyper.get(player);
