@@ -286,9 +286,12 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         }
         shape.end();
 
-        //draw cargo UI ring
-        if ((messageState != SpecialState.launching) && (messageState != SpecialState.landing) && (messageState != SpecialState.destroyed)) {
+        //draw cargo UI ring (hidden while hyperdrive is on or fully zoomed out, matching the pie contents in drawPlayerStatus)
+        if ((messageState != SpecialState.launching) && (messageState != SpecialState.landing) && (messageState != SpecialState.destroyed)
+                && !shouldHideGaugeDetails()) {
             shape.begin(ShapeType.Line);
+            //explicit color, else these rings inherit whatever color the previous shape block left behind
+            shape.setColor(uiCFG.uiBaseColor);
             int barX = Gdx.graphics.getWidth() / 2 - uiCFG.playerHPBarWidth / 2;
             shape.circle(barX - radius - 10, uiCFG.playerHPBarY, animRadius);
             int barXRight = Gdx.graphics.getWidth() / 2 + uiCFG.playerHPBarWidth / 2;
@@ -876,10 +879,14 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         shape.rect(x, y, width * heatRatio, height);
     }
 
-    /** Active shield owns the UI color while engaged, dodge flare should not override it. */
     private boolean isShieldActive(Entity entity) {
         ShieldComponent shield = Mappers.shield.get(entity);
         return shield != null && shield.state == ShieldComponent.State.on;
+    }
+
+    private boolean shouldHideGaugeDetails() {
+        if (GameScreen.isPaused()) return false;
+        return GameScreen.isHyper() || getEngine().getSystem(CameraSystem.class).isMaxZoomLevel();
     }
 
     private void drawPlayerVelocity(Entity entity, int x, int y, int width, int height) {
@@ -902,6 +909,9 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         float center = (width * 0.5f) - (barRatio * 0.5f);
         shape.rect(x + center, y, barRatio, height);
 
+        if (shouldHideGaugeDetails()) {
+            return;
+        }
         int barXRight = Gdx.graphics.getWidth() / 2 + uiCFG.playerHPBarWidth / 2;
         int x1 = barXRight + radius + 10;
         int y1 = uiCFG.playerHPBarY;
@@ -951,17 +961,27 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         int shieldBarY = healthBarY + barHeight + 1;
         int hyperBarY = shieldBarY + (passiveShield != null ? barHeight + 1 : 0);
         HyperDriveComponent hyper = Mappers.hyper.get(entity);
-        if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
+        CameraSystem camSystem = getEngine().getSystem(CameraSystem.class);
+        if (!GameScreen.isPaused()) {
+            //while paused the HUD shows the full detail snapshot, matching the rings/gauges/bars
+            if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
+                cacheColor.set(Color.GOLD).lerp(Color.CYAN, 1 + (float) Math.sin(statusAnim));
+                sb.setLength(0);
+                sb.append("[ HYPER-DRIVE ]");
+                layout.setText(inventoryFont, sb, cacheColor, 0, Align.center, false);
+                inventoryFont.draw(batch, layout, barX + layout.width - 37, hyperBarY + 3 + layout.height);
+                return;
+            }
+            if (camSystem.isMaxZoomLevel()) {
+                return;
+            }
+        } else if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
+            //paused during hyperdrive: still show the status label, above the full detail snapshot
             cacheColor.set(Color.GOLD).lerp(Color.CYAN, 1 + (float) Math.sin(statusAnim));
             sb.setLength(0);
             sb.append("[ HYPER-DRIVE ]");
             layout.setText(inventoryFont, sb, cacheColor, 0, Align.center, false);
             inventoryFont.draw(batch, layout, barX + layout.width - 37, hyperBarY + 3 + layout.height);
-            return;
-        }
-        CameraSystem camSystem = getEngine().getSystem(CameraSystem.class);
-        if (camSystem.isMaxZoomLevel()) {
-            return;
         }
 
         //draw velocity
@@ -988,7 +1008,7 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
             float ratio = health.health / health.maxHealth;
             Color color = ratio > 0.66 ? Color.GREEN : ratio > 0.33 ? Color.WHITE : Color.RED;
             if (GameScreen.getGameTimeCurrent() - health.lastHitTime < 1000) {
-                color = Color.RED;
+                color = uiCFG.hurtColor;
             }
             ShieldComponent shield = Mappers.shield.get(entity);
             if (shield != null) {
@@ -1002,7 +1022,7 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
                 layout.setText(inventoryFont, sb, Color.WHITE, 0, Align.right, false);
                 inventoryFont.draw(batch, layout, controlsX, healthBarY + 5 + layout.height);
                 if (shield.state == ShieldComponent.State.on) {
-                    color = Color.BLUE;
+                    color = uiCFG.shieldColor;
                 }
             }
             sb.setLength(0);
@@ -1018,7 +1038,7 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
             float ratio = passiveShield.shield / passiveShield.maxShield;
             Color color = ratio > 0.66 ? Color.GREEN : ratio > 0.33 ? Color.WHITE : Color.RED;
             if (GameScreen.getGameTimeCurrent() - passiveShield.lastHit < 1000) {
-                color = Color.RED;
+                color = uiCFG.hurtColor;
             }
             sb.setLength(0);
             sb.append((int)passiveShield.shield);
@@ -1079,6 +1099,9 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         }
 
         //draw total
+        if (shouldHideGaugeDetails()) {
+            return;
+        }
         int barWidth = uiCFG.playerHPBarWidth;
         int barX = Gdx.graphics.getWidth() / 2 - barWidth / 2;
         int healthBarY = uiCFG.playerHPBarY;

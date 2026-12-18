@@ -14,6 +14,9 @@ public class UIConfig extends Config {
 
     public Color engineFire;
     public Color engineBoost;
+    public Color shieldColor;
+    public Color shieldHitColor;
+    public Color hurtColor;
 
     public boolean renderFullHealth;
     public int entityHPbarLength;
@@ -39,6 +42,9 @@ public class UIConfig extends Config {
 
         engineFire = Color.CYAN;
         engineBoost = Color.PURPLE;
+        shieldColor = Color.BLUE;
+        shieldHitColor = Color.GREEN;
+        hurtColor = Color.RED;
         
         renderFullHealth = false;
         entityHPbarLength = 40;

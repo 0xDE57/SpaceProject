@@ -381,15 +381,15 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
             int hitTime = 500;
             long timeSinceHit = GameScreen.getGameTimeCurrent() - shield.lastHit;
             if (timeSinceHit < hitTime) {
-                cacheColor.set(Color.GREEN);
+                cacheColor.set(uiCFG.shieldHitColor);
             } else {
-                cacheColor.set(Color.BLUE);
+                cacheColor.set(uiCFG.shieldColor);
             }
         }
         HealthComponent health = Mappers.health.get(entity);
         long hurtTime = 1000;
         if (health != null && (GameScreen.getGameTimeCurrent() - health.lastHitTime < hurtTime)) {
-            cacheColor.set(Color.RED);
+            cacheColor.set(uiCFG.hurtColor);
         }
         cacheColor.a = alpha;
         cacheColor2.set(cacheColor).a = 0;

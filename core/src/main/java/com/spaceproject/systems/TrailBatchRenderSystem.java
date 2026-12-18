@@ -17,6 +17,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+import com.spaceproject.SpaceProject;
 import com.spaceproject.components.AttachedToComponent;
 import com.spaceproject.components.ControllableComponent;
 import com.spaceproject.components.HealthComponent;
@@ -25,6 +26,7 @@ import com.spaceproject.components.PhysicsComponent;
 import com.spaceproject.components.ShieldComponent;
 import com.spaceproject.components.TrailComponent;
 import com.spaceproject.components.TransformComponent;
+import com.spaceproject.config.UIConfig;
 import com.spaceproject.screens.GameScreen;
 import com.spaceproject.utility.Mappers;
 import com.spaceproject.utility.SimpleTimer;
@@ -44,6 +46,7 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
     
     private final ShapeDrawer shape;
     private final Batch batch;
+    private final UIConfig uiCFG = SpaceProject.configManager.getConfig(UIConfig.class);
     private final Texture texture;
     private final Color tmpColor = new Color();
     private final Vector2 tmpOffset = new Vector2();
@@ -298,11 +301,11 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
             
             switch (spline.state[i]) {
                 case -4: continue; //don't render
-                case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
-                case -2: color.set(Color.BLUE); break;
-                case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.CYAN); break;
-                case 2: color.set(Color.PURPLE); break;
+                case -3: color.set(uiCFG.shieldHitColor); break; //or color of asteroid hit?
+                case -2: color.set(uiCFG.shieldColor); break;
+                case -1: color.set(uiCFG.hurtColor); break;
+                case 1: color.set(uiCFG.engineFire); break;
+                case 2: color.set(uiCFG.engineBoost); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
@@ -336,11 +339,11 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
 
             switch (spline.state[i]) {
                 case -4: continue; //don't render
-                case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
-                case -2: color.set(Color.BLUE); break;
-                case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.CYAN); break;
-                case 2: color.set(Color.PURPLE); break;
+                case -3: color.set(uiCFG.shieldHitColor); break; //or color of asteroid hit?
+                case -2: color.set(uiCFG.shieldColor); break;
+                case -1: color.set(uiCFG.hurtColor); break;
+                case 1: color.set(uiCFG.engineFire); break;
+                case 2: color.set(uiCFG.engineBoost); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
@@ -393,22 +396,22 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
             //corner colors: A/B take the state of point i, C/D take the state of next.
             //endpoint corners (B/C) fade by endFade so the ribbon tapers into the engine offset
             switch (spline.state[i]) {
-                case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
-                case -2: color.set(Color.BLUE); break;
-                case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.CYAN); break;
-                case 2: color.set(Color.PURPLE); break;
+                case -3: color.set(uiCFG.shieldHitColor); break; //or color of asteroid hit?
+                case -2: color.set(uiCFG.shieldColor); break;
+                case -1: color.set(uiCFG.hurtColor); break;
+                case 1: color.set(uiCFG.engineFire); break;
+                case 2: color.set(uiCFG.engineBoost); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
             fillA.set(color).a = alphaA;
             fillB.set(color).a = alphaA * endFade;
             switch (spline.state[next]) {
-                case -3: color.set(Color.GREEN); break;
-                case -2: color.set(Color.BLUE); break;
-                case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.CYAN); break;
-                case 2: color.set(Color.PURPLE); break;
+                case -3: color.set(uiCFG.shieldHitColor); break;
+                case -2: color.set(uiCFG.shieldColor); break;
+                case -1: color.set(uiCFG.hurtColor); break;
+                case 1: color.set(uiCFG.engineFire); break;
+                case 2: color.set(uiCFG.engineBoost); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
