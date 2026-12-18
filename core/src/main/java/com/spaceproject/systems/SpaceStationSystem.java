@@ -175,7 +175,9 @@ public class SpaceStationSystem extends IteratingSystem {
 
         //undock
         ControllableComponent control = Mappers.controllable.get(dockedShip);
-        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.moveBack)) {
+        //dodge/boost counts as a thrust input too: isDodgeActive is briefly true after a dodge impulse
+        boolean dodging = BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(dockedShip));
+        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.moveBack || dodging)) {
             undock(stationEntity, spaceStation, stationPhysics, dockedShip, shipPhysics, control);
         }
     }
