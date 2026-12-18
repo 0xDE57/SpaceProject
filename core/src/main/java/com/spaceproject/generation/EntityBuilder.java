@@ -152,6 +152,7 @@ public class EntityBuilder {
         BarrelRollComponent barrelRoll = new BarrelRollComponent();
         barrelRoll.cooldownTimer = new SimpleTimer(entityCFG.dodgeCooldown);
         barrelRoll.animationTimer = new SimpleTimer(entityCFG.dodgeAnimationTimer, true);
+        barrelRoll.boostTimer = new SimpleTimer(entityCFG.dodgeBoostTimer);
         barrelRoll.revolutions = 1;
         barrelRoll.flipState = BarrelRollComponent.FlipState.off;
         barrelRoll.force = entityCFG.dodgeForce;

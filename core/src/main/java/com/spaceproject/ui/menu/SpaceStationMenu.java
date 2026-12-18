@@ -40,7 +40,7 @@ public class SpaceStationMenu {
     // - Hyperdrive [0] - no levels, only speed!
     //      - cooldown?
     // - Active Shield [0,?] - no levels, unless we add the overheat system, maybe cooling rate could be upgrade
-    //     modifier for shield dash? (speaking of sheild dash, (revamp boost to apply impulse? double tap + hold?)
+    //     modifier for shield dash? (boost was revamped into the omnidirectional barrel roll dodge impulse)
     //     - cooldownRate
     //      -
     //     heat += damage * multiplier;

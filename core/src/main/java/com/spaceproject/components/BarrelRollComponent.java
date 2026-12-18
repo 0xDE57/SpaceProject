@@ -15,6 +15,8 @@ public class BarrelRollComponent implements Component {
     
     public SimpleTimer animationTimer;
     
+    public SimpleTimer boostTimer;
+    
     public int revolutions;
     
     public float force;

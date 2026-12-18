@@ -11,6 +11,10 @@ public class EntityConfig extends Config {
     //control
     public long dodgeCooldown;
     public long controlTimerVehicle;
+    public boolean dodgeOnDoubleTap;
+    //public boolean dodgeOnDodgeKey;
+    public boolean controllerTwinStick;
+    public boolean keyboardWorldRelative;
     
     //ship
     public int shipSizeMin;
@@ -20,6 +24,7 @@ public class EntityConfig extends Config {
     public float hyperSpeed;
     public float dodgeForce;
     public long dodgeAnimationTimer;
+    public long dodgeBoostTimer;//ms the dodge flare (purple engine color) lasts
     public int cannonSize;
     public int cannonAmmo;
     public int cannonDamage;
@@ -36,14 +41,19 @@ public class EntityConfig extends Config {
         characterWalkSpeed = 200f;
         
         controlTimerVehicle = 1000;
+        dodgeOnDoubleTap = true;
+        //dodgeOnDodgeKey = true;
+        controllerTwinStick = true;
+        keyboardWorldRelative = false;
         
         shipSizeMin = 10/2;
         shipSizeMax = 36/2;
         shipHealth = 200;
-        engineThrust = 1000;
+        engineThrust = 3000;
         hyperSpeed = 2000;
         dodgeCooldown = 500;
         dodgeAnimationTimer = 475;
+        dodgeBoostTimer = 300;
         dodgeForce = 8f;
         cannonSize = 1;
         cannonAmmo = 5;

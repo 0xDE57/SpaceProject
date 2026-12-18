@@ -15,12 +15,14 @@ public class ControllableComponent implements Component {
     public float angleTargetFace;
     public boolean autoFaceMode;
     
+    public float moveAngle;
+    public boolean moveDirActive;
+    
     //actions
     public boolean attack;
     public boolean changeVehicle;
     public boolean interact;
     public boolean canTransition;
-    public boolean boost;
     
     //timers
     public SimpleTimer timerVehicle;

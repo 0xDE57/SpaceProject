@@ -146,7 +146,7 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
         PhysicsComponent physics = Mappers.physics.get(stateEntity);
 
         //todo: eliminate these magic numbers
-        //off, on, boost, hyper -> 0, 1, 2, 3
+        //off, on, boost(dodge), hyper -> 0, 1, 2, 3
         float velocity = 0;
         byte state = 0;
         boolean stateStyle = trail.style == TrailComponent.Style.state
@@ -160,11 +160,11 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
                 //set state
                 ControllableComponent control = Mappers.controllable.get(stateEntity);
                 if (control != null) {
-                    if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight || control.boost) {
+                    if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
                         state = 1;
-                        if (control.boost) {
-                            state = 2;
-                        }
+                    }
+                    if (BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(stateEntity))) {
+                        state = 2;
                     }
                     if (!control.activelyControlled) {
                         state = -4;
@@ -290,8 +290,8 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
                 case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
                 case -2: color.set(Color.BLUE); break;
                 case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.GOLD); break;
-                case 2: color.set(Color.CYAN); break;
+                case 1: color.set(Color.CYAN); break;
+                case 2: color.set(Color.PURPLE); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
@@ -328,8 +328,8 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
                 case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
                 case -2: color.set(Color.BLUE); break;
                 case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.GOLD); break;
-                case 2: color.set(Color.CYAN); break;
+                case 1: color.set(Color.CYAN); break;
+                case 2: color.set(Color.PURPLE); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
@@ -385,8 +385,8 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
                 case -3: color.set(Color.GREEN); break; //or color of asteroid hit?
                 case -2: color.set(Color.BLUE); break;
                 case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.GOLD); break;
-                case 2: color.set(Color.CYAN); break;
+                case 1: color.set(Color.CYAN); break;
+                case 2: color.set(Color.PURPLE); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }
@@ -396,8 +396,8 @@ public class TrailShapeRenderSystem extends SortedIteratingSystem implements Ent
                 case -3: color.set(Color.GREEN); break;
                 case -2: color.set(Color.BLUE); break;
                 case -1: color.set(Color.RED); break;
-                case 1: color.set(Color.GOLD); break;
-                case 2: color.set(Color.CYAN); break;
+                case 1: color.set(Color.CYAN); break;
+                case 2: color.set(Color.PURPLE); break;
                 case 3: color.set(Color.WHITE); break;
                 default: color.set(Color.GRAY);
             }

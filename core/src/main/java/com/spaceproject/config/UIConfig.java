@@ -37,8 +37,8 @@ public class UIConfig extends Config {
         playerAmmoBarColor = Color.MAGENTA;
         playerAmmoBarRechargeColor = Color.SLATE;
 
-        engineFire = Color.GOLD;
-        engineBoost = Color.CYAN;
+        engineFire = Color.CYAN;
+        engineBoost = Color.PURPLE;
         
         renderFullHealth = false;
         entityHPbarLength = 40;

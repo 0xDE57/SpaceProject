@@ -107,19 +107,17 @@ public class BarrelRollSystem extends IteratingSystem {
         }
     }
     
-    public static void dodgeLeft(Entity entity, BarrelRollComponent roll) {
+    /**
+     * Omnidirectional dodge impulse.
+     * @param angleOffset impulse direction relative to ship facing, 0 = forward, MathUtils.PI/2 = left, -MathUtils.PI/2 = right, MathUtils.PI = back
+     */
+    public static void dodge(Entity entity, BarrelRollComponent roll, float angleOffset) {
         if (roll.cooldownTimer.tryEvent()) {
-            applyDodgeImpulse(entity, roll, BarrelRollComponent.FlipState.left);
+            applyDodgeImpulse(entity, roll, angleOffset);
         }
     }
     
-    public static void dodgeRight(Entity entity, BarrelRollComponent roll) {
-        if (roll.cooldownTimer.tryEvent()) {
-            applyDodgeImpulse(entity, roll, BarrelRollComponent.FlipState.right);
-        }
-    }
-    
-    private static void applyDodgeImpulse(Entity entity, BarrelRollComponent roll, BarrelRollComponent.FlipState flipState) {
+    private static void applyDodgeImpulse(Entity entity, BarrelRollComponent roll, float angleOffset) {
         //don't allow roll or dodge while hyperdrive active
         HyperDriveComponent hyper = Mappers.hyper.get(entity);
         if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
@@ -135,21 +133,26 @@ public class BarrelRollSystem extends IteratingSystem {
         body.setAngularVelocity(0);
         body.setTransform(body.getPosition(), transform.rotation);
         
-        //apply left or right impulse
-        float direction = transform.rotation;//forward
-        switch (flipState) {
-            case left:
-                direction += MathUtils.PI / 2;
-                break;
-            case right:
-                direction -= MathUtils.PI / 2;
-                break;
-        }
+        //apply impulse in any direction relative to ship facing
+        float direction = transform.rotation + angleOffset;
         body.applyLinearImpulse(MyMath.vector(direction, roll.force), body.getPosition(), true);
     
-        //set roll animation
-        roll.flipState = flipState;
-        roll.animationTimer.reset();
+        //tint engine fire purple during dodge
+        if (roll.boostTimer != null) {
+            roll.boostTimer.reset();
+        }
+    
+        //set roll animation when the impulse has a sideways component relative to facing
+        float lateral = MathUtils.sin(angleOffset);
+        if (Math.abs(lateral) > 0.25f) {
+            roll.flipState = lateral > 0 ? BarrelRollComponent.FlipState.left : BarrelRollComponent.FlipState.right;
+            roll.animationTimer.reset();
+        }
+    }
+    
+    /** True briefly after a dodge impulse, used to tint engine effects. */
+    public static boolean isDodgeActive(BarrelRollComponent roll) {
+        return roll != null && roll.boostTimer != null && !roll.boostTimer.canDoEvent();
     }
     
     private void barrelRoll(Sprite3DComponent sprite3D, BarrelRollComponent rollComp) {

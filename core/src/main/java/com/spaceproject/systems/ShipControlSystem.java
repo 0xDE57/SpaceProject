@@ -28,7 +28,6 @@ public class ShipControlSystem extends IteratingSystem {
     
     private final float offsetDist = 1.5f;//TODO: dynamic based on ship size
     private final float faceRotSpeed = 8f;
-    private static final float boostMultiplier = 3.0f;
     
     private final EntityConfig entityCFG = SpaceProject.configManager.getConfig(EntityConfig.class);
     private ImmutableArray<Entity> planets;
@@ -60,7 +59,7 @@ public class ShipControlSystem extends IteratingSystem {
         }
         
         //rotate ship
-        if (!control.moveBack || !control.autoFaceMode)
+        if (control.moveDirActive || !control.moveBack || !control.autoFaceMode)
             faceTarget(control, physics, deltaTime);
 
         if (!canControlShip(entity)) {
@@ -70,28 +69,24 @@ public class ShipControlSystem extends IteratingSystem {
         }
         
         float angle = physics.body.getAngle();
-        if (control.moveBack) {
-            if (control.autoFaceMode) {
+        if (control.moveDirActive) {
+            //twin-stick analog movement, thrust independent of facing
+            angle = control.moveAngle;
+        } else {
+            if (control.moveBack && control.autoFaceMode) {
                 float velocityAngle = physics.body.getLinearVelocity().angleRad();
                 control.angleTargetFace = velocityAngle;
                 faceTarget(control, physics, deltaTime);
             }
-            angle += 180 * MathUtils.degRad;
-        } else {
-            if (control.moveLeft && !control.moveRight && !control.moveForward) angle += 90 * MathUtils.degRad;
-            if (control.moveRight && !control.moveLeft && !control.moveForward) angle -= 90 * MathUtils.degRad;
-            if (control.moveLeft && !control.moveRight && control.moveForward)  angle += 45 * MathUtils.degRad;
-            if (control.moveRight && !control.moveLeft && control.moveForward)  angle -= 45 * MathUtils.degRad;
+            angle += movementAngleOffset(control);
         }
         boolean engineActive = false;
-        if (control.activelyControlled
-                && (control.moveForward || control.moveLeft || control.moveRight || control.moveBack || control.boost)
-                && !(control.moveLeft && control.moveRight && !control.moveForward)) {
+        boolean wantsToMove = control.moveDirActive
+                || ((control.moveForward || control.moveLeft || control.moveRight || control.moveBack)
+                && !(control.moveLeft && control.moveRight && !control.moveForward));
+        if (control.activelyControlled && wantsToMove) {
             VehicleComponent vehicle = Mappers.vehicle.get(entity); //todo: switch to per attached engine thrust
             float thrust = vehicle.thrust * control.movementMultiplier * deltaTime;
-            if (control.boost) {
-                thrust *= boostMultiplier;
-            }
             Vector2 force = MyMath.vector(angle, thrust);
             physics.body.applyForceToCenter(force, true);
             engineActive = true;
@@ -134,6 +129,37 @@ public class ShipControlSystem extends IteratingSystem {
                 takeOffPlanet(entity);
             }
         }
+    }
+    
+    /**
+     * Thrust/dodge direction offset relative to ship facing, derived from movement input.
+     * Shared by ShipControlSystem thrust and BarrelRollSystem dodge so both agree on input direction.
+     */
+    public static float movementAngleOffset(ControllableComponent control) {
+        if (control.moveBack)
+            return MathUtils.PI;
+        boolean strafeLeft = control.moveLeft && !control.moveRight;
+        boolean strafeRight = control.moveRight && !control.moveLeft;
+        if (strafeLeft && control.moveForward)  return 45 * MathUtils.degRad;
+        if (strafeRight && control.moveForward) return -45 * MathUtils.degRad;
+        if (strafeLeft)  return 90 * MathUtils.degRad;
+        if (strafeRight) return -90 * MathUtils.degRad;
+        return 0;
+    }
+    
+    /**
+     * Engine jet/roll visual flags, derived from a world-space move vector relative to facing.
+     * Shared by controller twin-stick and keyboard world-relative movement, which both thrust
+     * independent of facing and need exhaust/tilt to reflect the actual move direction.
+     */
+    public static void updateMoveVisuals(ControllableComponent control, float moveAngle) {
+        float relativeAngle = moveAngle - control.angleTargetFace;
+        float forward = MathUtils.cos(relativeAngle);
+        float lateral = MathUtils.sin(relativeAngle);
+        control.moveForward = forward >= 0;
+        control.moveBack = forward < 0;
+        control.moveLeft = lateral > 0.35f;
+        control.moveRight = lateral < -0.35f;
     }
     
     private void faceTarget(ControllableComponent control, PhysicsComponent physicsComp, float delta) {

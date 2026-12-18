@@ -322,6 +322,34 @@ public class CameraSystem extends IteratingSystem {
         zoomOut();
     }
     
+    /**
+     * Continuous zoom for held inputs, lands between levels as needed.
+     * Scales zoomTarget multiplicatively so speed feels even at any zoom; the
+     * animateZoom lerp keeps the camera glide smooth. Positive rate zooms out, negative zooms in.
+     */
+    public void smoothZoom(float rate, float delta) {
+        if (GameScreen.isPaused()) return;
+        float minTarget = getZoomForLevel((byte) 0);
+        float maxTarget = getZoomForLevel(maxZoomLevel);
+        zoomTarget = MathUtils.clamp(zoomTarget * (1 + rate * delta), minTarget, maxTarget);
+        //keep level synced to nearest, so stepping/reset behave consistently from a mid-gradient zoom
+        zoomLevel = getLevelForZoom(zoomTarget);
+        zoomChangeTimer.reset();
+    }
+    
+    private byte getLevelForZoom(float zoom) {
+        byte nearest = 0;
+        float nearestDist = Float.MAX_VALUE;
+        for (byte level = 0; level <= maxZoomLevel; level++) {
+            float dist = Math.abs(getZoomForLevel(level) - zoom);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = level;
+            }
+        }
+        return nearest;
+    }
+    
     public byte getMaxZoomLevel() {
         return maxZoomLevel;
     }

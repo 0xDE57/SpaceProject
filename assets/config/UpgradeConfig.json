@@ -13,25 +13,25 @@
         {
           "level": 2,
           "properties": {
-            "thrust": 1300
+            "thrust": 3900
           }
         },
         {
           "level": 3,
           "properties": {
-            "thrust": 1600
+            "thrust": 4800
           }
         },
         {
           "level": 4,
           "properties": {
-            "thrust": 1900
+            "thrust": 5700
           }
         },
         {
           "level": 5,
           "properties": {
-            "thrust": 2200
+            "thrust": 6600
           }
         }
       ]

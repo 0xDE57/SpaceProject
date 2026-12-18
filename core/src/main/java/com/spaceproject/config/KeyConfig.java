@@ -10,7 +10,7 @@ public class KeyConfig extends Config {
     public int right;
     public int left;
     public int back;
-    public int boost;
+    public int dodge;
     public int dash;
     public int switchWeapon;
     public int activateShield;
@@ -52,7 +52,7 @@ public class KeyConfig extends Config {
         right = Keys.D;
         left = Keys.A;
         back = Keys.S;
-        boost = Keys.SPACE;
+        dodge = Keys.SPACE;
         dash = Keys.SPACE;
         switchWeapon = Keys.Q;
         activateShield = Keys.SHIFT_LEFT;

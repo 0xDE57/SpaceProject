@@ -7,8 +7,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.kotcrab.vis.ui.widget.*;
@@ -16,11 +14,13 @@ import com.kotcrab.vis.ui.widget.tabbedpane.Tab;
 import com.spaceproject.SpaceProject;
 import com.spaceproject.components.ControllableComponent;
 import com.spaceproject.config.EngineConfig;
+import com.spaceproject.config.EntityConfig;
 import com.spaceproject.config.KeyConfig;
 import com.spaceproject.math.MyMath;
 import com.spaceproject.screens.GameScreen;
 import com.spaceproject.systems.CameraSystem;
 import com.spaceproject.systems.ControllerInputSystem;
+import com.spaceproject.systems.DesktopInputSystem;
 import com.spaceproject.systems.HUDSystem;
 import com.spaceproject.systems.SoundSystem;
 import com.spaceproject.utility.Mappers;
@@ -126,6 +126,38 @@ public class OptionsTab extends Tab {
             }
         });
 
+        final EntityConfig entityConfig = SpaceProject.configManager.getConfig(EntityConfig.class);
+        final VisCheckBox toggleDoubleTapDodge = new VisCheckBox("dodge on double-tap direction", entityConfig.dodgeOnDoubleTap);
+        toggleDoubleTapDodge.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                entityConfig.dodgeOnDoubleTap = toggleDoubleTapDodge.isChecked();
+                //entityConfig.saveToJson();
+            }
+        });
+        
+        final VisCheckBox toggleTwinStick = new VisCheckBox("twin-stick controls (L move / R aim)", entityConfig.controllerTwinStick);
+        toggleTwinStick.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                entityConfig.controllerTwinStick = toggleTwinStick.isChecked();
+                //entityConfig.saveToJson();
+                //reset stick modifiers so the other scheme starts from a clean state
+                GameScreen.getEngine().getSystem(ControllerInputSystem.class).resetControlModes();
+            }
+        });
+
+        final VisCheckBox toggleWorldRelative = new VisCheckBox("world-relative movement (WASD = screen directions)", entityConfig.keyboardWorldRelative);
+        toggleWorldRelative.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                entityConfig.keyboardWorldRelative = toggleWorldRelative.isChecked();
+                //entityConfig.saveToJson();
+                //clear derived movement flags so the other mode starts from a clean state
+                GameScreen.getEngine().getSystem(DesktopInputSystem.class).resetMovementState();
+            }
+        });
+
 
         content.add(volumeText).padTop(6).row();
         content.add(volumeSlider).fillX().padBottom(6).row();
@@ -139,6 +171,9 @@ public class OptionsTab extends Tab {
         content.add(toggleCameraLerp).left().row();
         content.add(toggleControllerVibrate).left().row();
         content.add(toggleAutoFace).left().row();
+        content.add(toggleDoubleTapDodge).left().row();
+        content.add(toggleTwinStick).left().row();
+        content.add(toggleWorldRelative).left().row();
         content.pack();
 
         /*

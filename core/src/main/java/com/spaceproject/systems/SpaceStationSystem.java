@@ -175,7 +175,7 @@ public class SpaceStationSystem extends IteratingSystem {
 
         //undock
         ControllableComponent control = Mappers.controllable.get(dockedShip);
-        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.boost)) {
+        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.moveBack)) {
             undock(stationEntity, spaceStation, stationPhysics, dockedShip, shipPhysics, control);
         }
     }

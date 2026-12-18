@@ -19,6 +19,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.spaceproject.SpaceProject;
 import com.spaceproject.components.*;
 import com.spaceproject.config.EngineConfig;
+import com.spaceproject.config.UIConfig;
 import com.spaceproject.generation.FontLoader;
 import com.spaceproject.math.MyMath;
 import com.spaceproject.screens.GameScreen;
@@ -37,6 +38,8 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
     public boolean drawCameraPath = false;
     public boolean drawMousePath = false;
     public boolean drawThirdsGrid = false;
+    
+    private final UIConfig uiCFG = SpaceProject.configManager.getConfig(UIConfig.class);
     
     //rendering
     private final ShapeRenderer shape = new ShapeRenderer();
@@ -368,10 +371,10 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
         ControllableComponent control = Mappers.controllable.get(entity);
         if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
             width *= 2;
-            cacheColor.set(0xffd700ff);
+            cacheColor.set(uiCFG.engineFire);
         }
-        if (control.boost) {
-            cacheColor.set(0, 1, 1, 1);
+        if (BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity))) {
+            cacheColor.set(uiCFG.engineBoost);
         }
         ShieldComponent shield = Mappers.shield.get(entity);
         if (shield != null && shield.state == ShieldComponent.State.on) {

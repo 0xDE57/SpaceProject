@@ -62,8 +62,8 @@ public class ParticleSystem extends IteratingSystem implements EntityListener, D
         fireEffect.load(Gdx.files.internal("particles/shipEngineFire.particle"), Gdx.files.internal("particles/"));
         fireEffect.scaleEffect(particleScale);
         fireEffectPool = new ParticleEffectPool(fireEffect, 20, 20);
-        engineColor = new float[]{ 1, 0.34901962f, 0.047058824f };
-        engineColorBoost = new float[]{ 0.047058824f, 0.34901962f, 1 };
+        engineColor = new float[]{ 0.047058824f, 0.34901962f, 1 };
+        engineColorBoost = new float[]{ 0.627451f, 0.1254902f, 0.9411765f };//purple, Color.PURPLE
         engineColorHyper = new float[]{ 1, 0.047058824f, 0.34901962f };
         engineColorDamage = new float[]{ 1, 0.047058824f, 0.047058824f };
 
@@ -162,7 +162,7 @@ public class ParticleSystem extends IteratingSystem implements EntityListener, D
         if (control != null && shieldIsOff && control.activelyControlled) {
             switch (particle.type) {
                 case shipEngineMain:
-                    if (((control.moveForward || control.boost) && !control.moveBack) || hyperdriveIsActive) {
+                    if ((control.moveForward && !control.moveBack) || hyperdriveIsActive) {
                         particle.pooledEffect.start();
                     } else {
                         particle.pooledEffect.allowCompletion();
@@ -204,16 +204,15 @@ public class ParticleSystem extends IteratingSystem implements EntityListener, D
             angle.setHigh(relativeAngle);
             angle.setLow(relativeAngle);
 
-            //change color during boost
+            //tint engine fire
             if (hyperdriveIsActive) {
                 ParticleEmitter.GradientColorValue tint = emitters.get(i).getTint();
                 tint.setColors(engineColorHyper);
             } else {
                 if (roll != null) {
                     ParticleEmitter.GradientColorValue tint = emitters.get(i).getTint();
-                    boolean boostActive = roll.flipState != BarrelRollComponent.FlipState.off ||
-                            (control != null && control.boost);
-                    if (boostActive) {
+                    boolean dodgeActive = BarrelRollSystem.isDodgeActive(roll);
+                    if (dodgeActive) {
                         tint.setColors(engineColorBoost);
                     } else {
                         tint.setColors(engineColor);

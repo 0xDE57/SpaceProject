@@ -876,12 +876,19 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         shape.rect(x, y, width * heatRatio, height);
     }
 
+    /** Active shield owns the UI color while engaged, dodge flare should not override it. */
+    private boolean isShieldActive(Entity entity) {
+        ShieldComponent shield = Mappers.shield.get(entity);
+        return shield != null && shield.state == ShieldComponent.State.on;
+    }
+
     private void drawPlayerVelocity(Entity entity, int x, int y, int width, int height) {
         shape.setColor(Color.BLACK);
 
         ControllableComponent control = Mappers.controllable.get(entity);
-        if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight || control.boost) {
-            shape.setColor(control.boost ? uiCFG.engineBoost : uiCFG.engineFire);
+        if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
+            boolean dodging = !isShieldActive(entity) && BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity));
+            shape.setColor(dodging ? uiCFG.engineBoost : uiCFG.engineFire);
         }
         shape.rect(x, y + (height * 0.5f), width, 1);
 
@@ -961,8 +968,9 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         PhysicsComponent physics = Mappers.physics.get(entity);
         if (physics != null) {
             ControllableComponent control = Mappers.controllable.get(entity);
-            if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight || control.boost) {
-                tempColor = control.boost ? uiCFG.engineBoost : uiCFG.engineFire;
+            if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
+                boolean dodging = !isShieldActive(entity) && BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity));
+                tempColor = dodging ? uiCFG.engineBoost : uiCFG.engineFire;
             } else {
                 tempColor = Color.WHITE;
             }

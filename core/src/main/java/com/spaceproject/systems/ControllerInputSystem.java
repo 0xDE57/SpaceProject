@@ -10,10 +10,13 @@ import com.badlogic.gdx.controllers.Controller;
 import com.badlogic.gdx.controllers.ControllerListener;
 import com.badlogic.gdx.controllers.Controllers;
 import com.badlogic.gdx.math.MathUtils;
+import com.spaceproject.SpaceProject;
 import com.spaceproject.components.*;
+import com.spaceproject.config.EntityConfig;
 import com.spaceproject.math.MyMath;
 import com.spaceproject.screens.GameScreen;
 import com.spaceproject.ui.menu.GameMenu;
+import com.spaceproject.utility.DoubleTapDetector;
 import com.spaceproject.utility.Mappers;
 import com.spaceproject.utility.SimpleTimer;
 
@@ -29,16 +32,29 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
     private float l2, r2;
     private final float stickDeadzone = 0.5f;
     private final float triggerDeadZone = 0.1f;
-    private final float engageThreshold = 0.70f;
     private final SimpleTimer cameraDelayTimer = new SimpleTimer(400);
     
+    private final EntityConfig entityCFG = SpaceProject.configManager.getConfig(EntityConfig.class);
     private final long doubleTapTime = 300;
-    private final SimpleTimer doubleTapLeft = new SimpleTimer(doubleTapTime);
-    private final SimpleTimer doubleTapRight = new SimpleTimer(doubleTapTime);
+    private final DoubleTapDetector doubleTapLeft = new DoubleTapDetector(doubleTapTime);
+    private final DoubleTapDetector doubleTapRight = new DoubleTapDetector(doubleTapTime);
     private final SimpleTimer doubleTapLeftTrigger = new SimpleTimer(200);
-    private int tapCounterLeft = 0;
-    private int tapCounterRight = 0;
     private int tapCounterLeftTrigger = 0;
+    
+    private boolean aimModifierHeld = false;//modifier mode: hold L3 to rotate facing without thrust
+    private boolean stickVisualFlags = false;//left stick owns moveLeft/moveRight/moveBack visuals, don't clobber L1/R1 buttons
+    private boolean leftStickHeld = false;//L3 click state, for both-stick-click camera reset
+    private boolean rightStickHeld = false;//R3 click state
+    private float leftStickHoldTime = 0;//seconds held, tap vs hold zoom
+    private float rightStickHoldTime = 0;
+    private boolean stickCameraResetFired = false;//suppress tap-step once a both-click reset has fired
+    private final DoubleTapDetector stickClickLeft = new DoubleTapDetector(doubleTapTime);//double click L3, reset camera
+    private final DoubleTapDetector stickClickRight = new DoubleTapDetector(doubleTapTime);//double click R3, reset camera
+    private static final float ZOOM_HOLD_TIME = 0.2f;//seconds before a stick click hold becomes smooth zoom
+    private static final float SMOOTH_ZOOM_RATE = 1.5f;//relative zoom change per second while holding
+    private boolean autoFacing = true;//twin-stick: facing tracks travel direction, until the aim stick takes over
+    private float followCharge = 0;//seconds of thrusting without aiming/firing, fills toward AIM_FOLLOW_DELAY
+    private static final float AIM_FOLLOW_DELAY = 3f;//thrust this long before auto-face engages, pauses while firing or idle
 
     private ImmutableArray<Entity> players;
     
@@ -66,6 +82,8 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
     @Override
     public void disconnected(Controller controller) {
         logControllerStatus(controller, "Disconnected", false);
+        //stick may have been held when unplugged, clear movement flags
+        resetControlModes();
     }
     
     @Override
@@ -74,7 +92,8 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
 
         if (GameScreen.isPaused()) return;
 
-        if (Math.abs(rightStickVertAxis) >= stickDeadzone) {
+        if (!entityCFG.controllerTwinStick && Math.abs(rightStickVertAxis) >= stickDeadzone) {
+            //modifier mode: right stick is free, keep zoom on right stick vertical
             if (cameraDelayTimer.tryEvent()) {
                 if (rightStickVertAxis >= 0) {
                     getEngine().getSystem(CameraSystem.class).zoomOut();
@@ -83,6 +102,56 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
                 }
             }
         }
+        
+        //twin-stick auto-face: facing tracks travel direction, once engaged it holds through firing;
+        //only the aim stick takes over. re-engagement needs AIM_FOLLOW_DELAY of thrusting,
+        //which neither firing nor idling accumulates. gated on controller focus, else this would
+        //hijack facing from the mouse when keyboard world-relative movement sets moveDirActive
+        if (entityCFG.controllerTwinStick && getEngine().getSystem(DesktopInputSystem.class).getControllerHasFocus() && players.size() > 0) {
+            ControllableComponent control = Mappers.controllable.get(players.first());
+            float rightDist = Math.abs(MyMath.distance(0, 0, rightStickHorAxis, rightStickVertAxis));
+            if (rightDist >= stickDeadzone) {
+                //aim stick takes over
+                autoFacing = false;
+                followCharge = 0;
+            } else if (autoFacing) {
+                if (control.moveDirActive) {
+                    control.angleTargetFace = control.moveAngle;
+                    updateMoveVisuals(control, control.moveAngle);
+                }
+            } else if (control.attack) {
+                //don't engage auto-face while firing
+                followCharge = 0;
+            } else if (control.moveDirActive) {
+                followCharge += deltaTime;
+                if (followCharge >= AIM_FOLLOW_DELAY) {
+                    autoFacing = true;
+                }
+            }
+            //no thrust and not firing: charge and facing both hold where the player left them
+            
+            //held stick click glides the zoom smoothly, taps step a level (handled on button up)
+            if (leftStickHeld && !rightStickHeld) {
+                leftStickHoldTime += deltaTime;
+                if (leftStickHoldTime > ZOOM_HOLD_TIME) {
+                    getEngine().getSystem(CameraSystem.class).smoothZoom(-SMOOTH_ZOOM_RATE, deltaTime);
+                    stickClickLeft.cancel();
+                }
+            }
+            if (rightStickHeld && !leftStickHeld) {
+                rightStickHoldTime += deltaTime;
+                if (rightStickHoldTime > ZOOM_HOLD_TIME) {
+                    getEngine().getSystem(CameraSystem.class).smoothZoom(SMOOTH_ZOOM_RATE, deltaTime);
+                    stickClickRight.cancel();
+                }
+            }
+        }
+    }
+    
+    /** Engine jet/roll visuals, derived from move vector relative to facing. */
+    private void updateMoveVisuals(ControllableComponent control, float moveAngle) {
+        ShipControlSystem.updateMoveVisuals(control, moveAngle);
+        stickVisualFlags = true;
     }
     
     private boolean playerControls(Controller controller, int buttonCode, boolean buttonDown) {
@@ -122,14 +191,25 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         ControllableComponent control = Mappers.controllable.get(player);
         
         if (buttonCode == controller.getMapping().buttonA) {
-            control.boost = buttonDown;
-            
-            if (control.boost) {
+            if (buttonDown) {
                 control.movementMultiplier = 1;
 
                 HyperDriveComponent hyper = Mappers.hyper.get(player);
                 if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
                     HyperDriveSystem.disengageHyperDrive(player, hyper);
+                }
+                
+                //dodge in current movement direction, forward when neutral
+                BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+                if (barrelRoll != null) {
+                    float dodgeAngleOffset;
+                    if (entityCFG.controllerTwinStick && control.moveDirActive) {
+                        //twin-stick: dodge along the move stick vector, relative to facing
+                        dodgeAngleOffset = control.moveAngle - control.angleTargetFace;
+                    } else {
+                        dodgeAngleOffset = ShipControlSystem.movementAngleOffset(control);
+                    }
+                    BarrelRollSystem.dodge(player, barrelRoll, dodgeAngleOffset);
                 }
             }
             
@@ -172,24 +252,12 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
             control.movementMultiplier = 1;
             control.moveRight = buttonDown;
             
-            //check double tap
-            if (!buttonDown) {
-                tapCounterRight++;
-                if (tapCounterRight == 1) {
-                    //single tap
-                    doubleTapRight.reset();
-                } else {
-                    //double tap
-                    tapCounterRight = 0;
-                    BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
-                    if (barrelRoll != null) {
-                        BarrelRollSystem.dodgeRight(player, barrelRoll);
-                    }
+            if (!buttonDown && entityCFG.dodgeOnDoubleTap && doubleTapRight.tapped()) {
+                //double tap right, dodge right
+                BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+                if (barrelRoll != null) {
+                    BarrelRollSystem.dodge(player, barrelRoll, -MathUtils.PI / 2);
                 }
-            }
-            //timeout
-            if (doubleTapRight.canDoEvent()) {
-                tapCounterRight = 0;
             }
             if (buttonDown) {
                 HyperDriveComponent hyper = Mappers.hyper.get(player);
@@ -204,24 +272,12 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
             control.movementMultiplier = 1;
             control.moveLeft = buttonDown;
     
-            //check double tap
-            if (!buttonDown) {
-                tapCounterLeft++;
-                if (tapCounterLeft == 1) {
-                    //single tap
-                    doubleTapLeft.reset();
-                } else {
-                    //double tap
-                    tapCounterLeft = 0;
-                    BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
-                    if (barrelRoll != null) {
-                        BarrelRollSystem.dodgeLeft(player, barrelRoll);
-                    }
+            if (!buttonDown && entityCFG.dodgeOnDoubleTap && doubleTapLeft.tapped()) {
+                //double tap left, dodge left
+                BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+                if (barrelRoll != null) {
+                    BarrelRollSystem.dodge(player, barrelRoll, MathUtils.PI / 2);
                 }
-            }
-            //timeout
-            if (doubleTapLeft.canDoEvent()) {
-                tapCounterLeft = 0;
             }
             if (buttonDown) {
                 HyperDriveComponent hyper = Mappers.hyper.get(player);
@@ -232,8 +288,62 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
             return true;
         }
         
+        //stick clicks: in twin-stick mode L3 zooms in, R3 zooms out, both together resets the camera
+        boolean leftStickClick = buttonCode == controller.getMapping().buttonLeftStick;
+        boolean rightStickClick = buttonCode == controller.getMapping().buttonRightStick;
+        if (leftStickClick) {
+            leftStickHeld = buttonDown;
+        }
+        if (rightStickClick) {
+            rightStickHeld = buttonDown;
+        }
+        
+        if (entityCFG.controllerTwinStick && (leftStickClick || rightStickClick)) {
+            if (buttonDown) {
+                if (leftStickHeld && rightStickHeld) {
+                    stickCameraResetFired = true;
+                    GameScreen.resetRotation();
+                    getEngine().getSystem(CameraSystem.class).setZoomToDefault(player);
+                } else if (leftStickClick) {
+                    leftStickHoldTime = 0;
+                } else {
+                    rightStickHoldTime = 0;
+                }
+            } else {
+                //released before the hold threshold: double click resets the camera, single click steps zoom
+                DoubleTapDetector clickDetector = leftStickClick ? stickClickLeft : stickClickRight;
+                float holdTime = leftStickClick ? leftStickHoldTime : rightStickHoldTime;
+                if (leftStickClick) {
+                    leftStickHoldTime = 0;
+                } else {
+                    rightStickHoldTime = 0;
+                }
+                if (!stickCameraResetFired && holdTime <= ZOOM_HOLD_TIME) {
+                    CameraSystem cameraSystem = getEngine().getSystem(CameraSystem.class);
+                    if (clickDetector.tapped()) {
+                        GameScreen.resetRotation();
+                        cameraSystem.setZoomToDefault(player);
+                    } else if (leftStickClick) {
+                        cameraSystem.zoomIn();
+                    } else {
+                        cameraSystem.zoomOut();
+                    }
+                }
+                if (!leftStickHeld && !rightStickHeld) {
+                    stickCameraResetFired = false;
+                }
+            }
+            return true;
+        }
+        
+        //modifier mode: hold L3 to rotate facing without engaging thrust
+        if (leftStickClick) {
+            aimModifierHeld = buttonDown;
+            return true;
+        }
+        
         //reset cam
-        if ((buttonCode == controller.getMapping().buttonRightStick) && buttonDown) {
+        if (rightStickClick && buttonDown) {
             GameScreen.resetRotation();
             getEngine().getSystem(CameraSystem.class).autoZoom(player);
             return true;
@@ -353,22 +463,45 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         }
         
         float dist = Math.abs(MyMath.distance(0, 0, leftStickHorAxis, leftStickVertAxis));
+        boolean twinStick = entityCFG.controllerTwinStick;
         if (dist >= stickDeadzone) {
-            //face stick direction
-            control.angleTargetFace = MyMath.angleTo(0, 0, leftStickHorAxis, -leftStickVertAxis);
             control.movementMultiplier = MathUtils.clamp(dist, 0, 1);
-            //control.moveForward = control.movementMultiplier > engageThreshold;
+            float stickAngle = MyMath.angleTo(0, 0, leftStickHorAxis, -leftStickVertAxis);
+            if (twinStick && Mappers.vehicle.get(player) != null) {
+                //thrust along stick vector, independent of facing (ships only)
+                control.moveAngle = stickAngle;
+                control.moveDirActive = true;
+                updateMoveVisuals(control, stickAngle);
+                //facing follow (if any) is handled per-frame in update() via autoFacing/followCharge
+            } else {
+                //face stick direction, and thrust forward unless the aim modifier is held
+                control.angleTargetFace = stickAngle;
+                control.moveForward = !aimModifierHeld;
+            }
             
             //notify desktop system that controller has current focus
             desktopInput.setFocusToController();
         } else {
-            if (!control.boost && desktopInput.getControllerHasFocus()) {
+            control.moveDirActive = false;
+            if (desktopInput.getControllerHasFocus()) {
                 control.moveForward = false;
+            }
+            if (stickVisualFlags) {
+                control.moveLeft = false;
+                control.moveRight = false;
+                control.moveBack = false;
+                stickVisualFlags = false;
             }
         }
 
         float distRight = Math.abs(MyMath.distance(0, 0, rightStickHorAxis, rightStickVertAxis));
         if (distRight >= stickDeadzone) {
+            if (twinStick) {
+                //aim: face right stick direction, holds last angle when released
+                control.angleTargetFace = MyMath.angleTo(0, 0, rightStickHorAxis, -rightStickVertAxis);
+                autoFacing = false;
+                followCharge = 0;
+            }
             //notify desktop system that controller has current focus
             desktopInput.setFocusToController();
         }
@@ -432,6 +565,30 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
 
     public void setVibrateEnable(boolean checked) {
         vibrate = checked;
+    }
+    
+    /** Clear mode-specific modifiers, called when the control scheme is switched. */
+    public void resetControlModes() {
+        aimModifierHeld = false;
+        autoFacing = true;
+        followCharge = 0;
+        leftStickHeld = false;
+        rightStickHeld = false;
+        leftStickHoldTime = 0;
+        rightStickHoldTime = 0;
+        stickCameraResetFired = false;
+        stickClickLeft.cancel();
+        stickClickRight.cancel();
+        if (stickVisualFlags) {
+            stickVisualFlags = false;
+            if (players.size() > 0) {
+                ControllableComponent control = Mappers.controllable.get(players.first());
+                control.moveDirActive = false;
+                control.moveLeft = false;
+                control.moveRight = false;
+                control.moveBack = false;
+            }
+        }
     }
 
 }
