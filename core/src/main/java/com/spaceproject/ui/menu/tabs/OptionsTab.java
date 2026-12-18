@@ -136,7 +136,7 @@ public class OptionsTab extends Tab {
             }
         });
         
-        final VisCheckBox toggleTwinStick = new VisCheckBox("twin-stick controls (L move / R aim)", entityConfig.controllerTwinStick);
+        final VisCheckBox toggleTwinStick = new VisCheckBox("twin-stick controls", entityConfig.controllerTwinStick);
         toggleTwinStick.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -158,7 +158,7 @@ public class OptionsTab extends Tab {
             }
         });
 
-        final VisCheckBox toggleWorldRelative = new VisCheckBox("world-relative movement (WASD = screen directions)", entityConfig.keyboardWorldRelative);
+        final VisCheckBox toggleWorldRelative = new VisCheckBox("world-relative movement", entityConfig.keyboardWorldRelative);
         toggleWorldRelative.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -184,7 +184,7 @@ public class OptionsTab extends Tab {
         content.add(toggleAutoFace).left().row();
         content.add(toggleDoubleTapDodge).left().row();
         content.add(toggleTwinStick).left().row();
-        content.add(aimFollowDelayText).left().padTop(6).row();
+        content.add(aimFollowDelayText).padTop(6).row();
         content.add(aimFollowDelaySlider).fillX().padBottom(6).row();
         content.add(toggleWorldRelative).left().row();
         content.pack();

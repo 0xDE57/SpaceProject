@@ -47,7 +47,7 @@ public class EntityConfig extends Config {
         //dodgeOnDodgeKey = true;
         controllerTwinStick = true;
         keyboardWorldRelative = false;
-        aimFollowDelay = 3f;
+        aimFollowDelay = 1f;
         
         shipSizeMin = 10/2;
         shipSizeMax = 36/2;
