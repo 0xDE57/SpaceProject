@@ -98,6 +98,13 @@ public class DebugTab extends HotKeyTab {
                 debugCFG.drawAsteroidGhosts = toggleGhostPolygons.isChecked();
             }
         });
+        final VisCheckBox toggleDamagePropagation = new VisCheckBox("damage propagation", debugCFG.damagePropagation);
+        toggleDamagePropagation.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                debugCFG.damagePropagation = toggleDamagePropagation.isChecked();
+            }
+        });
         final VisCheckBox toggleRegBodies = new VisCheckBox("regular bodies (experimental)", debugCFG.spawnRegularBodies);
         toggleRegBodies.addListener(new ChangeListener() {
             @Override
@@ -270,7 +277,8 @@ public class DebugTab extends HotKeyTab {
         });
 
         getContentTable().add(toggleInvincibility).left();
-        getContentTable().add(toggleInfiniteFire).left().row();
+        getContentTable().add(toggleInfiniteFire).left();
+        getContentTable().add(toggleDamagePropagation).left().row();
         getContentTable().add(toggleDisco).left();
         getContentTable().add(toggleReflect).left();
         getContentTable().add(toggleSlice).left();

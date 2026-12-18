@@ -46,13 +46,17 @@ public class AsteroidBeltSystem extends EntitySystem {
         public Vector2 velocity;
         public float angle;
         public float angularVelocity;
+        public float damagePropagation;
+        public Entity source;
 
-        public void init(AsteroidComponent asteroidComponent, Vector2 position, Vector2 velocity, float angle, float angularVelocity) {
+        public void init(AsteroidComponent asteroidComponent, Vector2 position, Vector2 velocity, float angle, float angularVelocity, float damagePropagation, Entity source) {
             this.asteroidComponent = asteroidComponent;
             this.position = position;
             this.velocity = velocity;
             this.angle = angle;
             this.angularVelocity = angularVelocity;
+            this.damagePropagation = damagePropagation;
+            this.source = source;
         }
 
         @Override
@@ -64,6 +68,8 @@ public class AsteroidBeltSystem extends EntitySystem {
             asteroidComponent = null;
             position = null;
             velocity = null;
+            damagePropagation = 0;
+            source = null;
         }
     }
 
@@ -202,30 +208,30 @@ public class AsteroidBeltSystem extends EntitySystem {
         Gdx.app.log(getClass().getSimpleName(), "spawn field: " + clusterSize + " vel: " + velocity);
     }
 
-    public void destroyAsteroid(AsteroidComponent asteroid, Vector2 pos, Vector2 vel, float angle, float angularVel) {
+    public void destroyAsteroid(AsteroidComponent asteroid, Vector2 pos, Vector2 vel, float angle, float angularVel, float damagePropagation, Entity source) {
         //NOTE: cannot CreateBody() during physics step
         //  jni/Box2D/Dynamics/b2World.cpp:109: b2Body* b2World::CreateBody(const b2BodyDef*): Assertion `IsLocked() == false' failed.
         //just like we cannot destroy a body during a physics step (hence removing entities at end of frame)
         //so instead we add to a spawn queue to be processed next system tick
         AsteroidRemovedQueue remove = removePool.obtain();
-        remove.init(asteroid, pos, vel, angle, angularVel);
+        remove.init(asteroid, pos, vel, angle, angularVel, damagePropagation, source);
         spawnQ.add(remove);
         //NOTE: shatter sound deferred to asteroidDestroyed() where drop/no-drop is known
     }
 
     private void processAsteroidDestructionQueue() {
         for (AsteroidRemovedQueue asteroid : spawnQ) {
-            asteroidDestroyed(asteroid.asteroidComponent, asteroid.position, asteroid.velocity, asteroid.angle, asteroid.angularVelocity);
+            asteroidDestroyed(asteroid.asteroidComponent, asteroid.position, asteroid.velocity, asteroid.angle, asteroid.angularVelocity, asteroid.damagePropagation, asteroid.source);
         }
         //DebugSystem.addDebugText(toString(), 200, 200);
         removePool.freeAll(spawnQ);
         spawnQ.clear();
     }
 
-    private void asteroidDestroyed(AsteroidComponent asteroid, Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel) {
+    private void asteroidDestroyed(AsteroidComponent asteroid, Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, float damagePropagation, Entity source) {
         int childrenCreated = 0;
         if (asteroid.area >= minAsteroidSize) {
-            childrenCreated = shatterAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid);
+            childrenCreated = shatterAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid, damagePropagation, source);
         } else {
             //too small to shatter into children: spawn fading ghost polygon (before drop code mutates parentPos below)
             DebugConfig debug = SpaceProject.configManager.getConfig(DebugConfig.class);
@@ -460,7 +466,7 @@ public class AsteroidBeltSystem extends EntitySystem {
         return newPoly;
     }
     
-    private int shatterAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroid) {
+    private int shatterAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroid, float damagePropagation, Entity source) {
         //create new polygons from vertices + center point to "sub shatter" into smaller polygon shards
         float[] vertices = asteroid.polygon.getVertices();
         
@@ -485,10 +491,10 @@ public class AsteroidBeltSystem extends EntitySystem {
                 break;
         }
         
-        return spawnChildAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid, newPoly);
+        return spawnChildAsteroid(parentPos, parentVel, parentAngle, parentAngularVel, asteroid, newPoly, damagePropagation, source);
     }
 
-    private int spawnChildAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroidComponent, float[] vertices) {
+    private int spawnChildAsteroid(Vector2 parentPos, Vector2 parentVel, float parentAngle, float parentAngularVel, AsteroidComponent asteroidComponent, float[] vertices, float damagePropagation, Entity source) {
         /*
         NOTE: Box2D expects Polygons vertices are stored with a counterclockwise winding (CCW).
         We must be careful because the notion of CCW is with respect to a right-handed
@@ -510,6 +516,8 @@ public class AsteroidBeltSystem extends EntitySystem {
         
         ShortArray triangleIndices = delaunay.computeTriangles(vertices, false);
         int childrenCreated = 0;
+        //collect children for damage propagation (only needed when there is damage to propagate)
+        Array<Entity> children = damagePropagation > 0 ? new Array<>() : null;
         //create cells for each triangle
         for (int index = 0; index < triangleIndices.size; index += 3) {
             int p1 = triangleIndices.get(index) * 2;
@@ -576,15 +584,22 @@ public class AsteroidBeltSystem extends EntitySystem {
             
             getEngine().addEntity(childAsteroid);
             childrenCreated++;
-            
-            //fracture damage model: should extra damage be passed down to children?
-            //eg: parent hp = 100, takes 150 damage = 50 damage
-            // for each child asteroid, apply (remaining damage / number of children)
-            // eg: 50 damage / 3 children = 16.6
-            //float distributedDamage = damage / triangleIndices/3; // * assuming no triangles are discarded!!!
-            //childAsteroid.getComponent(HealthComponent.class).health -= damage;
-            //we could also pre sub shatter further depending on how much damage is done? since we already know the what the child
-            //bodies will be under the current simplified delaunay-based shatter.
+            if (children != null) {
+                children.add(childAsteroid);
+            }
+        }
+        //damage propagation model: extra damage past the parent's health is split evenly among each child polygon
+        //eg: parent hp = 15, takes 20 damage -> 5 remaining / 3 children = 1.66 damage per child
+        //applied after the loop so the true child count is known (degenerate/too-small triangles are discarded)
+        //NOTE: if a child dies from its share, its own damage propagates recursively to the next shard generation
+        if (children != null && !children.isEmpty()) {
+            float propagatedDamage = damagePropagation / children.size;
+            for (Entity childAsteroid : children) {
+                PhysicsComponent physics = Mappers.physics.get(childAsteroid);
+                if (physics != null) {
+                    Box2DContactListener.damage(getEngine(), childAsteroid, source, propagatedDamage, physics.body.getPosition().cpy(), physics.body);
+                }
+            }
         }
         return childrenCreated;
     }

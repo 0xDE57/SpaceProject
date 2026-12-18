@@ -421,6 +421,10 @@ public class Box2DContactListener implements ContactListener {
     }
 
     public static HealthComponent damage(Engine engine, Entity entity, Entity source, float damage, Vector2 location, Body damagedBody) {
+        return damage(engine, entity, source, damage, location, damagedBody, true);
+    }
+
+    private static HealthComponent damage(Engine engine, Entity entity, Entity source, float damage, Vector2 location, Body damagedBody, boolean allowDamagePropagation) {
         if (damage <= 0) return null;
         //Gdx.app.debug("", "damage: " + damage + " - from: " + DebugUtil.objString(source) + " to: " + DebugUtil.objString(entity));
         
@@ -476,7 +480,12 @@ public class Box2DContactListener implements ContactListener {
                 Gdx.app.log(Box2DContactListener.class.getSimpleName(),"saved your life");
             } else {
                 destroyed = true;
-                destroy(engine, entity, source, damagedBody);
+                //damage propagation: remaining damage past zero is split among child shards
+                float damagePropagation = 0;
+                if (allowDamagePropagation && SpaceProject.configManager.getConfig(DebugConfig.class).damagePropagation) {
+                    damagePropagation = -health.health;
+                }
+                destroy(engine, entity, source, damagedBody, damagePropagation);
             }
         } else {
             if (health.health / health.maxHealth < 0.25f && Mappers.controlFocus.get(entity) != null) {
@@ -500,7 +509,7 @@ public class Box2DContactListener implements ContactListener {
         return health;
     }
     
-    private static void destroy(Engine engine, Entity entity, Entity source, Body damagedBody) {
+    private static void destroy(Engine engine, Entity entity, Entity source, Body damagedBody, float damagePropagation) {
         entity.add(new RemoveComponent());
 
         AsteroidComponent asteroid = Mappers.asteroid.get(entity);
@@ -508,7 +517,7 @@ public class Box2DContactListener implements ContactListener {
             //NOTE: cannot CreateBody() during physics step
             engine.getSystem(AsteroidBeltSystem.class).destroyAsteroid(asteroid,
                 damagedBody.getPosition().cpy(), damagedBody.getLinearVelocity().cpy(),
-                damagedBody.getAngle(), damagedBody.getAngularVelocity());
+                damagedBody.getAngle(), damagedBody.getAngularVelocity(), damagePropagation, source);
             return;
         }
 
@@ -540,7 +549,8 @@ public class Box2DContactListener implements ContactListener {
             AsteroidComponent sourceAsteroid = Mappers.asteroid.get(source);
             if (sourceAsteroid != null /*&& Mappers.remove.get(source) == null*/) {
                 PhysicsComponent physics = Mappers.physics.get(source);
-                damage(engine, source, entity, 10000, damagedBody.getPosition(), physics.body);
+                //NOTE: damage propagation disabled here: 10000 damage would cascade through every shard generation
+                damage(engine, source, entity, 10000, damagedBody.getPosition(), physics.body, false);
             }
             //radial blast: push nearby bodies (asteroid shards, asteroids, ships) outward from explosion
             engine.getSystem(ExplosionSystem.class).queueBlast(damagedBody.getPosition());

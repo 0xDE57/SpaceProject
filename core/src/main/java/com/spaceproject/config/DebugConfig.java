@@ -32,6 +32,7 @@ public class DebugConfig extends Config {
     public boolean discoLaser;
     public boolean sliceLaser;
     public boolean singleSlice;
+    public boolean damagePropagation;
     public boolean deathFreezeScreen;
     
     @Override
@@ -66,6 +67,7 @@ public class DebugConfig extends Config {
         discoLaser = false;
         sliceLaser = false;
         singleSlice = true;
+        damagePropagation = false;
         deathFreezeScreen = false;
     }
     
