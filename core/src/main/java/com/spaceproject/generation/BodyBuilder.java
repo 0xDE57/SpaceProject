@@ -202,7 +202,7 @@ public class BodyBuilder {
         dockCSensor.setRadius(dockRadius);
         dockCSensor.setPosition(new Vector2(-dockRadius*2, +width));
         FixtureDef dockCFixture = new FixtureDef();
-        dockCFixture.shape = dockBSensor;
+        dockCFixture.shape = dockCSensor;
         dockCFixture.isSensor = true;
         Fixture dockC = body.createFixture(dockCFixture);
         dockC.setUserData(DOCK_C_ID);
@@ -212,9 +212,9 @@ public class BodyBuilder {
         dockDSensor.setRadius(dockRadius);
         dockDSensor.setPosition(new Vector2(-dockRadius*2, -width));
         FixtureDef dockDFixture = new FixtureDef();
-        dockDFixture.shape = dockBSensor;
+        dockDFixture.shape = dockDSensor;
         dockDFixture.isSensor = true;
-        Fixture dockD = body.createFixture(dockCFixture);
+        Fixture dockD = body.createFixture(dockDFixture);
         dockD.setUserData(DOCK_D_ID);
         dockDSensor.dispose();
         
