@@ -1,6 +1,8 @@
 [DEPRECATED]
 NOTICE: This file is out of date and no longer maintained.
-See instead the kanban board: https://github.com/users/0xDE57/projects/1 
+See instead the kanban board & wiki: 
+    https://github.com/users/0xDE57/projects/1
+    https://github.com/0xDE57/SpaceProject/wiki 
 
 [ ----- ----- ----- the vision ----- ----- ----- ]
 In space you fly around to explore planets and star systems, and combat other ships.
