@@ -110,7 +110,7 @@ public class SpaceStationMenu {
     //decreaseByFixed()
     //decreaseByPercent()
 
-    static final JsonValue config = new JsonReader().parse(Gdx.files.internal("assets/config/UpgradeConfig.json"));
+    static final JsonValue config = new JsonReader().parse(Gdx.files.internal("config/UpgradeConfig.json"));
 
     public static Actor SpaceStationMenu(ControllerMenuStage stage, Entity player, Engine engine) {
         //enable color markup
