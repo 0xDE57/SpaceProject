@@ -1078,6 +1078,14 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         inventoryFont.setColor(1, 1, 1, 1 - ratio);
         sb.setLength(0);
         sb.append(cargo.credits).append(" credits");
+        //estimated cargo worth. NOTE: does not account for system local economy modifiers
+        int cargoWorth = 0;
+        for (Map.Entry<Integer, Integer> entry : cargo.inventory.entrySet()) {
+            cargoWorth += ItemComponent.Resource.getById(entry.getKey()).getValue() * entry.getValue();
+        }
+        if (cargoWorth > 0) {
+            sb.append(" (").append(cargoWorth).append(")");
+        }
         inventoryFont.draw(batch, sb, inventoryX, inventoryY);
         
         int offsetY = 1;
