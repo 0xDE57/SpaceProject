@@ -30,6 +30,8 @@ public class KeepAwake {
     private static boolean focused = true;
     // only inhibit sleep while actually playing, title/menus don't count
     private static boolean inGame;
+    // menu-open pause releases the lock in WHEN_FOCUSED, ALWAYS ignores it
+    private static boolean paused;
     private static boolean holding;
 
 
@@ -53,11 +55,16 @@ public class KeepAwake {
         apply();
     }
 
+    public static void setPaused(boolean isPaused) {
+        paused = isPaused;
+        apply();
+    }
+
     // take/release the lock when the policy changed, backend drives setMode() from config and setFocused() from window focus callbacks
     private static void apply() {
         if (inhibitor == null || mode == null) return;
 
-        boolean shouldHold = inGame && (mode == Mode.ALWAYS || (mode == Mode.WHEN_FOCUSED && focused));
+        boolean shouldHold = inGame && (mode == Mode.ALWAYS || (mode == Mode.WHEN_FOCUSED && focused && !paused));
         if (shouldHold && !holding) {
             inhibitor.acquire();
             holding = true;

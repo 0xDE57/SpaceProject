@@ -138,6 +138,7 @@ public class GameScreen extends MyScreenAdapter {
         gameTimeCurrent = 0;
         timePaused = 0;
         isPaused = false;
+        KeepAwake.setPaused(false);
         
         //init content and entities
         galaxySeed = MyMath.getNewGalaxySeed();
@@ -372,6 +373,8 @@ public class GameScreen extends MyScreenAdapter {
         }
 
         isPaused = !process;
+        // no point holding the sleep inhibitor while paused, unless player chose ALWAYS
+        KeepAwake.setPaused(isPaused);
         Gdx.app.log(getClass().getSimpleName(), "paused [" + isPaused + "]");
         
         //adjust time
