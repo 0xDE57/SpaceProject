@@ -221,8 +221,25 @@ public class DebugSystem extends IteratingSystem implements Disposable {
         String threads = "  Threads: " + threadSet.size();
         fontLarge.draw(batch, memory + threads, x, y - (lineHeight * linePos++));
 
-        //gpu memory
-        fontLarge.draw(batch, "GPU: " + GPUUtil.getAvailableMemoryKB() + "KB / " + GPUUtil.getMaxMemoryKB() + "KB", x, y - (lineHeight * linePos++));
+        //gpu memory: game's own VRAM via kernel DRM fdinfo (Linux/amdgpu); device-wide used/total via
+        //GL_NVX_gpu_memory_info (dedicated VRAM, comparing like with like)
+        String gpuMemory = "GPU: ";
+        long selfKB = GPUUtil.getSelfVramKBCached();
+        boolean hasDeviceMemoryInfo = GPUUtil.hasMemoryInfo();
+        if (selfKB >= 0)
+            gpuMemory += (selfKB / 1024) + "MB" + (hasDeviceMemoryInfo ? " | " : "");
+        if (hasDeviceMemoryInfo) {
+            int dedicatedKB = GPUUtil.getDedicatedMemoryKB();
+            int usedKB = dedicatedKB - GPUUtil.getAvailableMemoryKB();
+            gpuMemory += (usedKB / 1024) + "MB / " + (dedicatedKB / 1024) + "MB";
+            int evictedKB = GPUUtil.getEvictedSinceStartKB();
+            if (evictedKB > 0)
+                gpuMemory += " (evicted: " + (evictedKB / 1024) + "MB)";
+        }
+        else if (selfKB < 0) {
+            gpuMemory += "n/a";
+        }
+        fontLarge.draw(batch, gpuMemory, x, y - (lineHeight * linePos++));
 
         //OpenGL profiler + additional info
         fontSmall.draw(batch, GameScreen.getProfilerString(), x, y - (lineHeight * linePos++));
