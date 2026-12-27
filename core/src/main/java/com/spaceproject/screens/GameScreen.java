@@ -34,6 +34,7 @@ import com.spaceproject.ui.ControllerMenuStage;
 import com.spaceproject.utility.DebugUtil;
 import com.spaceproject.utility.ECSUtil;
 import com.spaceproject.utility.IScreenResizeListener;
+import com.spaceproject.utility.KeepAwake;
 import com.spaceproject.utility.Mappers;
 import com.spaceproject.utility.ResourceDisposer;
 import com.spaceproject.utility.SystemLoader;
@@ -405,7 +406,15 @@ public class GameScreen extends MyScreenAdapter {
     //endregion
     
     @Override
+    public void show() {
+        super.show();
+        // sleep inhibitor only applies while playing, not on title/other screens
+        KeepAwake.setInGame(true);
+    }
+    
+    @Override
     public void hide() {
+        KeepAwake.setInGame(false);
         dispose();
     }
     

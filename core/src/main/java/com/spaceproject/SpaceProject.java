@@ -3,9 +3,11 @@ package com.spaceproject;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.spaceproject.config.ConfigManager;
+import com.spaceproject.config.EngineConfig;
 import com.spaceproject.screens.GameScreen;
 import com.spaceproject.screens.MyScreenAdapter;
 import com.spaceproject.screens.TitleScreen;
+import com.spaceproject.utility.KeepAwake;
 
 public class SpaceProject extends Game {
     
@@ -29,6 +31,7 @@ public class SpaceProject extends Game {
         Gdx.graphics.setTitle(TITLE + "  (" + VERSION + ")");
         
         loadConfigs();
+        KeepAwake.setMode(configManager.getConfig(EngineConfig.class).keepAwake);
 
         if (skipTitle) {
             setScreen(new GameScreen());

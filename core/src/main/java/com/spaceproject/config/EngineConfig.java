@@ -2,11 +2,15 @@ package com.spaceproject.config;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.spaceproject.SpaceProject;
+import com.spaceproject.utility.KeepAwake;
 
 public class EngineConfig extends Config {
     
     public boolean vsync;
     public boolean msaa;
+    
+    public KeepAwake.Mode keepAwake;
+    public boolean pauseWhenLostFocus;
     
     public float renderScale;
     public float viewportWidth;
@@ -29,6 +33,9 @@ public class EngineConfig extends Config {
     public void loadDefault() {
         vsync = true;
         msaa = true;
+        
+        keepAwake = KeepAwake.Mode.WHEN_FOCUSED;
+        pauseWhenLostFocus = true;
         
         renderScale = 30f;
         viewportWidth = 1280;

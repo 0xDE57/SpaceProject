@@ -7,6 +7,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.ButtonGroup;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.kotcrab.vis.ui.widget.*;
@@ -23,6 +24,7 @@ import com.spaceproject.systems.ControllerInputSystem;
 import com.spaceproject.systems.DesktopInputSystem;
 import com.spaceproject.systems.HUDSystem;
 import com.spaceproject.systems.SoundSystem;
+import com.spaceproject.utility.KeepAwake;
 import com.spaceproject.utility.Mappers;
 
 //Controller tab?
@@ -169,6 +171,45 @@ public class OptionsTab extends Tab {
             }
         });
 
+        // controller input doesn't reset the OS idle timer, let user choose how aggressively to inhibit sleep
+        final VisRadioButton keepAwakeOff = new VisRadioButton("never");
+        final VisRadioButton keepAwakeAlways = new VisRadioButton("always");
+        final VisRadioButton keepAwakeFocused = new VisRadioButton("when focused");
+        final ButtonGroup<VisRadioButton> keepAwakeGroup = new ButtonGroup<>();
+        keepAwakeGroup.add(keepAwakeOff);
+        keepAwakeGroup.add(keepAwakeAlways);
+        keepAwakeGroup.add(keepAwakeFocused);
+        keepAwakeGroup.uncheckAll();
+        if (engineConfig.keepAwake == KeepAwake.Mode.ALWAYS) {
+            keepAwakeAlways.setChecked(true);
+        } else if (engineConfig.keepAwake == KeepAwake.Mode.OFF) {
+            keepAwakeOff.setChecked(true);
+        } else {
+            keepAwakeFocused.setChecked(true);
+        }
+        ChangeListener keepAwakeListener = new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                engineConfig.keepAwake = keepAwakeAlways.isChecked() ? KeepAwake.Mode.ALWAYS
+                        : keepAwakeOff.isChecked() ? KeepAwake.Mode.OFF
+                        : KeepAwake.Mode.WHEN_FOCUSED;
+                KeepAwake.setMode(engineConfig.keepAwake);
+                //engineConfig.saveToJson();
+            }
+        };
+        keepAwakeOff.addListener(keepAwakeListener);
+        keepAwakeAlways.addListener(keepAwakeListener);
+        keepAwakeFocused.addListener(keepAwakeListener);
+
+        final VisCheckBox togglePauseUnfocused = new VisCheckBox("pause when unfocused", engineConfig.pauseWhenLostFocus);
+        togglePauseUnfocused.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                engineConfig.pauseWhenLostFocus = togglePauseUnfocused.isChecked();
+                //engineConfig.saveToJson();
+            }
+        });
+
 
         content.add(volumeText).padTop(6).row();
         content.add(volumeSlider).fillX().padBottom(6).row();
@@ -187,6 +228,13 @@ public class OptionsTab extends Tab {
         content.add(aimFollowDelayText).padTop(6).row();
         content.add(aimFollowDelaySlider).fillX().padBottom(6).row();
         content.add(toggleWorldRelative).left().row();
+        content.add(togglePauseUnfocused).left().row();
+        content.add(new VisLabel("prevent sleep while playing")).padTop(6).row();
+        VisTable keepAwakeRow = new VisTable();
+        keepAwakeRow.add(keepAwakeOff).padRight(12);
+        keepAwakeRow.add(keepAwakeAlways).padRight(12);
+        keepAwakeRow.add(keepAwakeFocused);
+        content.add(keepAwakeRow).left().row();
         content.pack();
 
         /*
