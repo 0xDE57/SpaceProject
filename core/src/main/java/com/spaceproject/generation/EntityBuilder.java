@@ -139,7 +139,6 @@ public class EntityBuilder {
         //shield
         ShieldComponent shield = new ShieldComponent();
         shield.animTimer = new SimpleTimer(100, true);
-        shield.defence = 100f;
         float radius = Math.max(vehicle.dimensions.getWidth(), vehicle.dimensions.getHeight());
         shield.maxRadius = radius;
         shield.lastHit = GameScreen.getGameTimeCurrent() - 1000;

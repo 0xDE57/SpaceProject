@@ -275,7 +275,7 @@ public class SpaceStationMenu {
                                 Gdx.app.error(getClass().getSimpleName(), "unhandled type: [" + fieldType + "] " + field);
                             }
                         } catch (NoSuchFieldException | IllegalAccessException e) {
-                            Gdx.app.error(getClass().getSimpleName(), "upgrade failed: ", e);
+                            Gdx.app.error(getClass().getSimpleName(), "upgrade failed: " + componentClass + " level " + lvl + " property '" + field.name + "'", e);
                         }
                     }
 
