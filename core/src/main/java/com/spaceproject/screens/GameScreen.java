@@ -357,13 +357,14 @@ public class GameScreen extends MyScreenAdapter {
     
     @Override
     public void resume() {
-        /*
+        // backend calls resume() when the OS restores a minimized window (see
+        // Lwjgl3ApplicationConfiguration.pauseWhenMinimized), on some desktops this fires
+        // every time a fullscreen window is switched away from and back. ignore it while the
+        // pause menu is up: only closing the menu lifts a menu pause.
         HUDSystem hud = engine.getSystem(HUDSystem.class);
-        if (hud != null) {
-            if (hud.getGameMenu().isVisible()) {
-                return;
-            }
-        }*/
+        if (hud != null && hud.getGameMenu() != null && hud.getGameMenu().isVisible()) {
+            return;
+        }
         setSystemProcessing(true);
     }
     

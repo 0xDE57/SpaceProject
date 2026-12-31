@@ -39,6 +39,12 @@ public class GameMenu extends VisWindow {
     private final Tab mainMenuTab;
     private final Tab keyConfigTab;
     
+    // visibility as intent, not stage attachment: close() clears it immediately,
+    // while the fade-out animation keeps us on the stage for a few more frames.
+    // GameScreen.resume() consults this so the backend's resume on window-restore
+    // cannot silently unpause a game whose pause menu is still up.
+    private boolean visible = false;
+    
     private boolean pauseOnMenuOpen = true;
     private boolean retainPositionOnOpen = true;
     private boolean isResizable = true;
@@ -134,7 +140,7 @@ public class GameMenu extends VisWindow {
     
     //region menu controls
     public boolean isVisible() {
-        return getStage() != null;
+        return visible;
     }
     
     public void show() {
@@ -142,6 +148,9 @@ public class GameMenu extends VisWindow {
     }
     
     private void show(Stage stage) {
+        if (getStage() != null) return;//already on stage, possibly mid fade-out
+        
+        visible = true;
         stage.addActor(this);
         
         if (!retainPositionOnOpen) {
@@ -166,6 +175,9 @@ public class GameMenu extends VisWindow {
     
     @Override
     public void close() {
+        if (!visible) return;
+        visible = false;//clear before resume(), GameScreen.resume() consults it
+        
         Gdx.app.log(getClass().getSimpleName(), "menu close");
         /*
         ConfigTab tab = checkTabChanges();
