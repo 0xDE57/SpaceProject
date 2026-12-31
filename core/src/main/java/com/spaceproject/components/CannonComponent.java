@@ -30,6 +30,11 @@ public class CannonComponent implements Component {
 
     public float heat;
 
+    //bonus damage from vented shield heat, decays like heat
+    public float overcharge;
+
+    public float overchargeDecay = 0.15f;
+
     public float cooldownRate;
 
     public float heatRate;

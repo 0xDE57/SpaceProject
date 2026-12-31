@@ -52,9 +52,8 @@ public class BarrelRollSystem extends IteratingSystem {
         
         //don't allow dodging while shield is active
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield != null && shield.state == ShieldComponent.State.on) {
-            //a pending charge is cancelled while shield is active
-            cancelDodgeCharge(rollComp);
+        if (ShieldSystem.isActive(shield)) {
+            //a pending charge is kept alive while shield is up, it releases after shield drops
             //continue to stabilize while shield active
             stabilizeRoll(sprite3D, rollAmount);
             return;
@@ -129,6 +128,7 @@ public class BarrelRollSystem extends IteratingSystem {
             return;
         }
         if (tryConsumeCooldown(roll)) {
+            roll.lastChargeRatio = 0; //a tap dodge can't arm a shield bash
             applyDodgeImpulse(entity, roll, angleOffset, roll.force);
         }
     }
@@ -143,7 +143,7 @@ public class BarrelRollSystem extends IteratingSystem {
         }
         //don't charge while shield is active
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield != null && shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             return false;
         }
         //don't charge while hyperdrive active
@@ -169,11 +169,17 @@ public class BarrelRollSystem extends IteratingSystem {
         if (!roll.charging) {
             return;
         }
+        ShieldComponent shield = Mappers.shield.get(entity);
+        if (ShieldSystem.isActive(shield)) {
+            //can't fire while shield is up: the charge is kept and releases on the next release after shield drops
+            return;
+        }
         roll.charging = false;
         if (!tryConsumeCooldown(roll)) {
             return;
         }
         float charge = roll.chargeTimer.ratio();
+        roll.lastChargeRatio = charge; //raw ratio, shield bash gates on a full charge
         charge = charge * charge;
         float multiplier = 1f + (entityCFG.dodgeChargeMaxRatio - 1f) * charge;
         applyDodgeImpulse(entity, roll, angleOffset, roll.force * multiplier);
@@ -239,6 +245,7 @@ public class BarrelRollSystem extends IteratingSystem {
         
         //apply impulse in any direction relative to ship facing
         float direction = transform.rotation + angleOffset;
+        roll.lastDodgeAngle = direction;
         body.applyLinearImpulse(MyMath.vector(direction, force), body.getPosition(), true);
     
         //tint engine fire purple during dodge

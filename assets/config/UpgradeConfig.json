@@ -193,6 +193,29 @@
             "cooldownRate": 0.1,
             "impactMultiplier": 0.001
           }
+        },
+        {
+          "level": 2,
+          "properties": {
+            "cooldownRate": 0.15
+          }
+        },
+        {
+          "level": 3,
+          "properties": {
+            "heatResistance": 0.25,
+            "impactMultiplier": 0.002,
+            "starBurnDelay": 3,
+            "brokenDuration": 2000
+          }
+        },
+        {
+          "level": 4,
+          "properties": {
+            "superchargeUnlocked": true,
+            "ventWeaponCharge": 0.75,
+            "ventDodgeRefund": 0.75
+          }
         }
       ]
     },

@@ -805,19 +805,19 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
 
     private void drawPlayerShield(Entity entity, float x, float y, float width, float height) {
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield == null || shield.state == ShieldComponent.State.off) {
+        if (shield == null || shield.state == ShieldComponent.State.off || shield.state == ShieldComponent.State.broken) {
             return;
         }
 
         //if shield not engaged, render bar half height
         float halfHeight = height * 0.5f;
-        if (shield.state != ShieldComponent.State.on) {
+        if (!ShieldSystem.isActive(shield)) {
             height = halfHeight;
             y += halfHeight * 0.5f;
         }
 
         float ratioShield = shield.radius / shield.maxRadius;
-        if (shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             long hitTime = 500;
             long timeSinceHit = GameScreen.getGameTimeCurrent() - shield.lastHit;
             if (timeSinceHit < hitTime) {
@@ -832,12 +832,17 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         if (shield.heat >= 0.95f) {
             shape.setColor(1, 0, 0, 1);
         }
+        if (shield.state == ShieldComponent.State.overheat) {
+            //heat ramping to white, full white = shield shatters
+            float burn = ShieldRenderSystem.overheatRatio(shield);
+            shape.setColor(1, burn, burn, 1);
+        }
         shape.rect(x, y, width * ratioShield, height);
 
-        if (shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             shape.setColor(Color.WHITE);
-            if (shield.heat >= 0.95f) {
-                shape.setColor(1, 0, 0, 1);
+            if (shield.heat >= 0.95f && shield.state != ShieldComponent.State.overheat) {
+                shape.setColor(1, 0, 0, 1); //overheat border stays white, heating toward shatter
             }
             int thickness = 2;
             shape.rectLine(x, y + height, x + width, y + height, thickness);//top
@@ -881,7 +886,7 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
 
     private boolean isShieldActive(Entity entity) {
         ShieldComponent shield = Mappers.shield.get(entity);
-        return shield != null && shield.state == ShieldComponent.State.on;
+        return ShieldSystem.isActive(shield);
     }
 
     private boolean shouldHideGaugeDetails() {
@@ -1056,8 +1061,10 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
                 sb.append("[").append(input).append("]");
                 layout.setText(inventoryFont, sb, Color.WHITE, 0, Align.right, false);
                 inventoryFont.draw(batch, layout, controlsX, healthBarY + 5 + layout.height);
-                if (shield.state == ShieldComponent.State.on) {
+                if (ShieldSystem.isActive(shield)) {
                     color = uiCFG.shieldColor;
+                } else if (shield.heat >= shield.engageHeatLockout) {
+                    color = uiCFG.shieldHitColor; //broken hot, cooling down before it can reform
                 }
             }
             sb.setLength(0);

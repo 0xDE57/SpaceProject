@@ -46,7 +46,7 @@ public class ShieldRenderSystem extends IteratingSystem implements Disposable {
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield.state == ShieldComponent.State.off) {
+        if (shield.state == ShieldComponent.State.off || shield.state == ShieldComponent.State.broken) {
             return;
         }
 
@@ -58,6 +58,15 @@ public class ShieldRenderSystem extends IteratingSystem implements Disposable {
 
         if (shield.heat >= 0.95f) {
             shape.setColor(1, 0, 0, 1);
+        }
+
+        if (shield.state == ShieldComponent.State.supercharged) {
+            shape.setColor(superchargePulse(), 0, 1, 1);
+        }
+
+        if (shield.state == ShieldComponent.State.overheat) {
+            float burn = overheatRatio(shield);
+            shape.setColor(1, burn, burn, 1);
         }
 
         float hitTime = 500;
@@ -81,10 +90,24 @@ public class ShieldRenderSystem extends IteratingSystem implements Disposable {
         if (shield.heat >= 0.95f) {
             shape.setColor(1, 1, 0, 1);
         }
+        if (shield.state == ShieldComponent.State.supercharged) {
+            shape.setColor(1, superchargePulse(), 0, 1);
+        }
 
         circle(transform.pos.x, transform.pos.y, shield.radius, rotateAnim);
         circle(transform.pos.x, transform.pos.y, shield.radius, -rotateAnim);
         shape.end();//double flush inside same loop?
+    }
+
+    private static float superchargePulse() {
+        return 0.5f + 0.5f * MathUtils.sin(GameScreen.getGameTimeCurrent() * 0.02513f);
+    }
+
+    public static float overheatRatio(ShieldComponent shield) {
+        if (shield.overheatSpan <= 0) return 1f;
+        long remaining = shield.overheatDeadline - GameScreen.getGameTimeCurrent();
+        float ratio = 1f - (float) remaining / shield.overheatSpan;
+        return Math.min(Math.max(ratio, 0f), 1f);
     }
 
     public void circle(float x, float y, float radius, float rotAngle) {

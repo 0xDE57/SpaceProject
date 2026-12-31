@@ -187,7 +187,7 @@ public class TrailBatchRenderSystem extends SortedIteratingSystem implements Ent
 
                 ShieldComponent shield = Mappers.shield.get(stateEntity);
                 if (shield != null) {
-                    if (shield.state == ShieldComponent.State.on) {
+                    if (ShieldSystem.isActive(shield)) {
                         state = -2;
                     } else {
                         //charge discharge

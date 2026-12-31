@@ -377,7 +377,7 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
             cacheColor.set(uiCFG.engineBoost);
         }
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield != null && shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             int hitTime = 500;
             long timeSinceHit = GameScreen.getGameTimeCurrent() - shield.lastHit;
             if (timeSinceHit < hitTime) {

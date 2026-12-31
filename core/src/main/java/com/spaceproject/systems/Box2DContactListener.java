@@ -127,7 +127,7 @@ public class Box2DContactListener implements ContactListener {
         
         //check for shield
         ShieldComponent shieldComp = Mappers.shield.get(attackedEntity);
-        if ((shieldComp != null) && (shieldComp.state == ShieldComponent.State.on)) {
+        if (ShieldSystem.isActive(shieldComp)) {
             //todo: "break effect", sound effect, particle effect
             //shieldComp.state == ShieldComponent.State.break;??
             return;
@@ -239,17 +239,28 @@ public class Box2DContactListener implements ContactListener {
 
         //shield protects from damage
         ShieldComponent shield = Mappers.shield.get(burningEntity);
-        if ((shield != null) && (shield.state == ShieldComponent.State.on)) {
-            //todo: maybe shield can overheat and start turning red
-            // when shield is fully overheated shield will break
-            // shield can have heat resistance multiplier that you can upgrade
-            // hull heat resistance that can be upgraded?
-            shield.heat += damage * 0.0005f;// * (1.0f - shield.heatResistance);
+        if (shield != null) {
+            //radiation soaks into the shield emitter whether up or down: no cooling the shield while in the star
+            shield.heat += damage * shield.starHeatRate * (1.0f - shield.heatResistance);
             if (shield.heat > 1) {
                 shield.overHeat += shield.heat - 1;
                 shield.heat = 1f;
             }
-            return;
+            if (ShieldSystem.isActive(shield)) {
+                if (shield.state == ShieldComponent.State.on && shield.heat >= 1f) {
+                    if (shield.superchargeUnlocked) {
+                        //star charge supercharges the shield: stable hold, immune to overheat until dropped, rammed asteroids shatter
+                        shield.state = ShieldComponent.State.supercharged;
+                    } else {
+                        //pinned at max heat in the star, shield overheats and shatters if not dropped in time
+                        shield.state = ShieldComponent.State.overheat;
+                        shield.overheatSpan = (long) (shield.starBurnDelay * 1000);
+                        shield.overheatDeadline = GameScreen.getGameTimeCurrent() + shield.overheatSpan;
+                    }
+                }
+                return; //protected while up
+            }
+            //shield is down or broken hot: fall through, hull burns
         }
 
         //do damage
@@ -350,7 +361,7 @@ public class Box2DContactListener implements ContactListener {
         
         //don't apply damage while shield active
         ShieldComponent shield = Mappers.shield.get(entity);
-        if (shield != null && shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             long timestamp = GameScreen.getGameTimeCurrent();
             shield.lastHit = timestamp;
             if (impulse > vehicleDamageThreshold) {
@@ -374,14 +385,33 @@ public class Box2DContactListener implements ContactListener {
             AsteroidComponent asteroid = Mappers.asteroid.get(otherBody);
             if (asteroid != null) {
                 asteroid.lastShieldHit = timestamp;
-                if (impulse > vehicleDamageThreshold) {
-                    //"Shield Bash": bonus damage relative to size of asteroid and how hard impact impulse was
-                    //float shieldDamage = (impulse * shield.impactMultiplier);
-                    //float shieldDamage = (impulse * shield.impactMultiplier) * asteroid.area;
-                    float shieldDamage = (impulse * impactMultiplier) * asteroid.area;
-                    shieldDamage *= shield.impactMultiplier;
-                    Gdx.app.debug(getClass().getSimpleName(), "shield impact damage: " + shieldDamage + " to [" + DebugUtil.objString(otherBody) + "]");
-                    damage(engine, otherBody, entity, shieldDamage, contact, Mappers.physics.get(otherBody).body);
+                HealthComponent asteroidHealth = Mappers.health.get(otherBody);
+                if (shield.state == ShieldComponent.State.supercharged && !shield.smashBreak && asteroidHealth != null) {
+                    //supercharged ram: charge spent shattering the asteroid, shield breaks with it
+                    //break deferred to ShieldSystem, cannot destroy fixture or vent while physics is locked
+                    float bashDamage = asteroidHealth.maxHealth * shield.bashDamageMultiplier;
+                    Gdx.app.debug(getClass().getSimpleName(), "supercharged shield bash: " + bashDamage + " to [" + DebugUtil.objString(otherBody) + "]");
+                    damage(engine, otherBody, entity, bashDamage, contact, Mappers.physics.get(otherBody).body);
+                    shield.smashBreak = true;
+                } else {
+                    //one time use blast: stored heat burns into the first asteroid struck, then must be recharged
+                    float storedHeat = shield.heat + shield.overHeat;
+                    if (storedHeat > 0) {
+                        float blastDamage = storedHeat * shield.blastDamage;
+                        shield.heat = 0;
+                        shield.overHeat = 0;
+                        Gdx.app.debug(getClass().getSimpleName(), "shield blast heat dump: " + blastDamage + " to [" + DebugUtil.objString(otherBody) + "]");
+                        damage(engine, otherBody, entity, blastDamage, contact, Mappers.physics.get(otherBody).body);
+                    }
+                    if (impulse > vehicleDamageThreshold) {
+                        //"Shield Bash": bonus damage relative to size of asteroid and how hard impact impulse was
+                        //float shieldDamage = (impulse * shield.impactMultiplier);
+                        //float shieldDamage = (impulse * shield.impactMultiplier) * asteroid.area;
+                        float shieldDamage = (impulse * impactMultiplier) * asteroid.area;
+                        shieldDamage *= shield.impactMultiplier;
+                        Gdx.app.debug(getClass().getSimpleName(), "shield impact damage: " + shieldDamage + " to [" + DebugUtil.objString(otherBody) + "]");
+                        damage(engine, otherBody, entity, shieldDamage, contact, Mappers.physics.get(otherBody).body);
+                    }
                 }
             }
             return; //protected by shield

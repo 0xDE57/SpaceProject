@@ -38,7 +38,7 @@ public class CannonSystem extends IteratingSystem {
         BarrelRollComponent roll = Mappers.barrelRoll.get(entity);
         ShieldComponent shield = Mappers.shield.get(entity);
         HyperDriveComponent hyper = Mappers.hyper.get(entity);
-        boolean shieldActive = shield != null && shield.state == ShieldComponent.State.on;
+        boolean shieldActive = ShieldSystem.isActive(shield);
         boolean hyperActive = hyper != null && hyper.state == HyperDriveComponent.State.on;
         boolean isDodging = BarrelRollSystem.isDodgeActive(roll) || (roll != null && roll.flipState != BarrelRollComponent.FlipState.off);
         return !shieldActive && !hyperActive && !isDodging;
@@ -80,6 +80,10 @@ public class CannonSystem extends IteratingSystem {
     }
 
     private static void  updateCoolDown(CannonComponent cannon, float deltaTime) {
+        if (cannon.overcharge > 0) {
+            cannon.overcharge -= cannon.overchargeDecay * deltaTime;
+            if (cannon.overcharge < 0) cannon.overcharge = 0;
+        }
         cannon.heat -= cannon.cooldownRate * deltaTime;
         if (cannon.heat <= 0) {
             cannon.aimOffset = 0;
@@ -126,7 +130,7 @@ public class CannonSystem extends IteratingSystem {
         
         //missile damage
         DamageComponent missile = new DamageComponent();
-        missile.damage = cannon.damage;
+        missile.damage = cannon.damage * (1 + cannon.overcharge);
         missile.source = parentEntity;
     
         //particle fx -> trailing effect

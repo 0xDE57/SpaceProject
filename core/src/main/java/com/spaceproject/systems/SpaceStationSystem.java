@@ -192,7 +192,7 @@ public class SpaceStationSystem extends IteratingSystem {
             return;
         }
         ShieldComponent shield = Mappers.shield.get(vehicleEntity);
-        if (shield != null && shield.state == ShieldComponent.State.on) {
+        if (ShieldSystem.isActive(shield)) {
             return; //ignore shielded entities
         }
         HyperDriveComponent hyperdrive = Mappers.hyper.get(vehicleEntity);
