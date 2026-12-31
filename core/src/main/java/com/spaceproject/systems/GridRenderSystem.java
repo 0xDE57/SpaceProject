@@ -137,6 +137,12 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
 
         shape.end();
 
+        //player facing triangle marker. own filled pass (the compass batch is Line type), drawn in screen
+        //space so it keeps a constant size no matter how far the camera is zoomed out
+        if (players.size() > 0) {
+            drawPlayerMarker();
+        }
+
         /*
         batch.begin();
         drawHint("an object in motion, remains in motion");
@@ -367,29 +373,10 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
         }
 
         //draw movement direction for navigation assistance, line up vector with target destination
-        cacheColor.set(Color.WHITE);
+        getTrailColor(entity, cacheColor);
         ControllableComponent control = Mappers.controllable.get(entity);
         if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
             width *= 2;
-            cacheColor.set(uiCFG.engineFire);
-        }
-        if (BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity))) {
-            cacheColor.set(uiCFG.engineBoost);
-        }
-        ShieldComponent shield = Mappers.shield.get(entity);
-        if (ShieldSystem.isActive(shield)) {
-            int hitTime = 500;
-            long timeSinceHit = GameScreen.getGameTimeCurrent() - shield.lastHit;
-            if (timeSinceHit < hitTime) {
-                cacheColor.set(uiCFG.shieldHitColor);
-            } else {
-                cacheColor.set(uiCFG.shieldColor);
-            }
-        }
-        HealthComponent health = Mappers.health.get(entity);
-        long hurtTime = 1000;
-        if (health != null && (GameScreen.getGameTimeCurrent() - health.lastHitTime < hurtTime)) {
-            cacheColor.set(uiCFG.hurtColor);
         }
         cacheColor.a = alpha;
         cacheColor2.set(cacheColor).a = 0;
@@ -459,6 +446,84 @@ public class GridRenderSystem extends EntitySystem implements Disposable {
         }*/
 
         //draw force applied from engines?
+    }
+
+    //player facing marker, drawn from this system's update() as its own filled pass
+    public void drawPlayerMarker() {
+        if (players.size() == 0) {
+            return;
+        }
+        Entity entity = players.first();
+
+        //no marker during hyperdrive, same rule as the compass
+        HyperDriveComponent hyper = Mappers.hyper.get(entity);
+        if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
+            return;
+        }
+
+        //fade in as camera zooms out: purpose is locating the player once sprites shrink to dots
+        float zoom = GameScreen.cam.zoom;
+        float alpha = MathUtils.clamp(MathUtils.map(4, 60, 0.05f, 1, zoom), 0, 1);
+
+        projectionMatrix.setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        playerPos.set(Mappers.transform.get(entity).pos, 0);
+        Vector3 pos = cam.project(playerPos);
+        drawPlayerTriangle(entity, pos, alpha);
+    }
+
+    //color matches current trail state: white normal, cyan engines, purple boost/dodge,
+    //shield colors when shield on, red hurt overrides all (same priority as trail rendering)
+    private void getTrailColor(Entity entity, Color color) {
+        color.set(Color.WHITE);
+        ControllableComponent control = Mappers.controllable.get(entity);
+        if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
+            color.set(uiCFG.engineFire);
+        }
+        if (BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity))) {
+            color.set(uiCFG.engineBoost);
+        }
+        ShieldComponent shield = Mappers.shield.get(entity);
+        if (ShieldSystem.isActive(shield)) {
+            int hitTime = 500;
+            long timeSinceHit = GameScreen.getGameTimeCurrent() - shield.lastHit;
+            if (timeSinceHit < hitTime) {
+                color.set(uiCFG.shieldHitColor);
+            } else {
+                color.set(uiCFG.shieldColor);
+            }
+        }
+        HealthComponent health = Mappers.health.get(entity);
+        long hurtTime = 1000;
+        if (health != null && (GameScreen.getGameTimeCurrent() - health.lastHitTime < hurtTime)) {
+            color.set(uiCFG.hurtColor);
+        }
+    }
+    
+    //filled triangle at the player's screen position, pointing in the facing direction.
+    //drawn in screen space so it keeps a constant size no matter how far the camera is zoomed out
+    private void drawPlayerTriangle(Entity entity, Vector3 screenPos, float alpha) {
+        Body body = Mappers.physics.get(entity).body;
+        getTrailColor(entity, cacheColor);
+        cacheColor.a = alpha;
+
+        float facingAngle = body.getAngle();
+        float size = 6;
+        float backAngle = 145 * MathUtils.degreesToRadians;
+
+        //MyMath.vector returns a shared static temp, so read each corner's x/y before the next call
+        Vector2 tip = MyMath.vector(facingAngle, size);
+        float tipX = tip.x + screenPos.x, tipY = tip.y + screenPos.y;
+        Vector2 cornerLeft = MyMath.vector(facingAngle + backAngle, size * 0.7f);
+        float leftX = cornerLeft.x + screenPos.x, leftY = cornerLeft.y + screenPos.y;
+        Vector2 cornerRight = MyMath.vector(facingAngle - backAngle, size * 0.7f);
+        float rightX = cornerRight.x + screenPos.x, rightY = cornerRight.y + screenPos.y;
+
+        //own filled batch
+        shape.begin(ShapeRenderer.ShapeType.Filled);
+        shape.setProjectionMatrix(projectionMatrix);
+        shape.triangle(tipX, tipY, leftX, leftY, rightX, rightY,
+                cacheColor, cacheColor, cacheColor);
+        shape.end();
     }
 
     private void drawHint(String text) {

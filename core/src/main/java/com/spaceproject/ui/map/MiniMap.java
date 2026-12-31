@@ -191,10 +191,26 @@ public class MiniMap {
             
             Vector2 facing = MyMath.vector(body.getAngle(), 50000).add(centerMapX, centerMapY);
             shape.rectLine(centerMapX, centerMapY, facing.x, facing.y, 1, orientationColor, orientationColor);
+
+            //marker is a triangle pointing in the facing direction, so player orientation is readable at a glance
+            //MyMath.vector returns a shared static temp, so read each corner's x/y before the next call
+            shape.setColor(playerMarkerColor);
+            float facingAngle = body.getAngle();
+            float backAngle = 145 * MathUtils.degreesToRadians;
+
+            Vector2 tip = MyMath.vector(facingAngle, playerMarkerSize * 2f);
+            float tipX = tip.x + centerMapX, tipY = tip.y + centerMapY;
+            Vector2 cornerLeft = MyMath.vector(facingAngle + backAngle, playerMarkerSize * 1.4f);
+            float leftX = cornerLeft.x + centerMapX, leftY = cornerLeft.y + centerMapY;
+            Vector2 cornerRight = MyMath.vector(facingAngle - backAngle, playerMarkerSize * 1.4f);
+            float rightX = cornerRight.x + centerMapX, rightY = cornerRight.y + centerMapY;
+
+            shape.triangle(tipX, tipY, leftX, leftY, rightX, rightY,
+                    playerMarkerColor, playerMarkerColor, playerMarkerColor);
+        } else {
+            shape.setColor(playerMarkerColor);
+            shape.circle(centerMapX, centerMapY, playerMarkerSize);
         }
-        
-        shape.setColor(playerMarkerColor);
-        shape.circle(centerMapX, centerMapY, playerMarkerSize);
     }
     
     private void drawMapableEntities(ShapeRenderer shape, ImmutableArray<Entity> entities, float centerMapX, float centerMapY) {
