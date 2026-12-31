@@ -108,11 +108,13 @@ public class CannonSystem extends IteratingSystem {
         physics.body.setLinearVelocity(projectileVel);
         physics.body.setBullet(true);//turn on CCD
         
-        // recoil: small impulse opposite of firing direction
-        float recoilFactor = 0.09f;
-        Vector2 recoil = MyMath.vector(rot, -cannon.velocity * physics.body.getMass() * recoilFactor);
-        PhysicsComponent parentPhysics = Mappers.physics.get(parentEntity);
-        parentPhysics.body.applyLinearImpulse(recoil, parentPhysics.body.getWorldCenter(), true);
+        // recoil: small impulse opposite of firing direction (skip when infinite fire cheat inflates velocity)
+        if (!SpaceProject.configManager.getConfig(DebugConfig.class).infiniteFire) {
+            float recoilFactor = 0.09f;
+            Vector2 recoil = MyMath.vector(rot, -cannon.velocity * physics.body.getMass() * recoilFactor);
+            PhysicsComponent parentPhysics = Mappers.physics.get(parentEntity);
+            parentPhysics.body.applyLinearImpulse(recoil, parentPhysics.body.getWorldCenter(), true);
+        }
         
         //transform
         TransformComponent transform = new TransformComponent();
