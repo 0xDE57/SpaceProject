@@ -72,8 +72,8 @@ public class ChargeCannonSystem extends IteratingSystem {
         HyperDriveComponent hyper = Mappers.hyper.get(entity);
         boolean shieldActive = shield != null && shield.state == ShieldComponent.State.on;
         boolean hyperActive = hyper != null && hyper.state == HyperDriveComponent.State.on;
-        boolean isRolling = roll != null && roll.flipState != BarrelRollComponent.FlipState.off;
-        return !shieldActive && !hyperActive && !isRolling;
+        boolean isDodging = BarrelRollSystem.isDodgeActive(roll) || (roll != null && roll.flipState != BarrelRollComponent.FlipState.off);
+        return !shieldActive && !hyperActive && !isDodging;
     }
     
     private void growCharge(ChargeCannonComponent chargeCannon) {
