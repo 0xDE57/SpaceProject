@@ -157,6 +157,16 @@ public class SpaceStationSystem extends IteratingSystem {
         if (shipPhysics.body == null) return;
         Transform transform = stationPhysics.body.getTransform();
 
+        //undock
+        ControllableComponent control = Mappers.controllable.get(dockedShip);
+        //dodge/boost counts as a thrust input too: isDodgeActive is briefly true after a dodge impulse
+        boolean dodging = BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(dockedShip));
+        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.moveBack || dodging)) {
+            //undock before the dock clamp below, otherwise a boost impulse is erased this same frame
+            undock(stationEntity, spaceStation, stationPhysics, dockedShip, shipPhysics, control, dodging);
+            return;
+        }
+
         //update ship position relative to space station
         for (Fixture fixture : stationPhysics.body.getFixtureList()) {
             if (fixture.getUserData() == null) continue;
@@ -171,14 +181,6 @@ public class SpaceStationSystem extends IteratingSystem {
                 heal(Mappers.health.get(dockedShip), deltaTime);
                 sellCargo(dockedShip, shipPhysics.body.getPosition());
             }
-        }
-
-        //undock
-        ControllableComponent control = Mappers.controllable.get(dockedShip);
-        //dodge/boost counts as a thrust input too: isDodgeActive is briefly true after a dodge impulse
-        boolean dodging = BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(dockedShip));
-        if (spaceStation.lastDockedTimer.canDoEvent() && (control.moveForward || control.moveRight || control.moveLeft || control.moveBack || dodging)) {
-            undock(stationEntity, spaceStation, stationPhysics, dockedShip, shipPhysics, control);
         }
     }
 
@@ -239,7 +241,7 @@ public class SpaceStationSystem extends IteratingSystem {
         Gdx.app.debug(getClass().getSimpleName(), "dock [" + DebugUtil.objString(vehicleEntity) + "] at station: [" + DebugUtil.objString(stationEntity) + "] port: " + dockedPort);
     }
 
-    private void undock(Entity stationEntity, SpaceStationComponent spaceStation, PhysicsComponent stationPhysics, Entity dockedShip, PhysicsComponent shipPhysics, ControllableComponent control) {
+    private void undock(Entity stationEntity, SpaceStationComponent spaceStation, PhysicsComponent stationPhysics, Entity dockedShip, PhysicsComponent shipPhysics, ControllableComponent control, boolean keepVelocity) {
         String port = "";
         if (spaceStation.dockPortA == dockedShip) {
             spaceStation.dockPortA = null;
@@ -258,7 +260,10 @@ public class SpaceStationSystem extends IteratingSystem {
             port = "04";
         }
         control.activelyControlled = true;
-        shipPhysics.body.setLinearVelocity(stationPhysics.body.getLinearVelocity());
+        if (!keepVelocity) {
+            //boost undocks keep their body velocity, already station velocity + impulse
+            shipPhysics.body.setLinearVelocity(stationPhysics.body.getLinearVelocity());
+        }
         Mappers.cargo.get(dockedShip).lastCollectTime = GameScreen.getGameTimeCurrent();//show inventory
         dockedShip.remove(DockedComponent.class);
 

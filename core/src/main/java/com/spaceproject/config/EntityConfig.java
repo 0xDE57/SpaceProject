@@ -26,7 +26,9 @@ public class EntityConfig extends Config {
     public float hyperSpeed;
     public float dodgeForce;
     public long dodgeAnimationTimer;
-    public long dodgeBoostTimer;//ms the dodge flare (purple engine color) lasts
+    public long dodgeBoostTimer;
+    public long dodgeChargeTime;
+    public float dodgeChargeMaxRatio;
     public int cannonSize;
     public int cannonAmmo;
     public int cannonDamage;
@@ -58,6 +60,8 @@ public class EntityConfig extends Config {
         dodgeAnimationTimer = 475;
         dodgeBoostTimer = 300;
         dodgeForce = 8f;
+        dodgeChargeTime = 600;
+        dodgeChargeMaxRatio = 2.5f;
         cannonSize = 1;
         cannonAmmo = 5;
         cannonDamage = 5;

@@ -183,19 +183,21 @@ public class DesktopInputSystem extends EntitySystem implements InputProcessor {
 
         BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
         if (keycode == keyCFG.dodge && barrelRoll != null) {
+            control.dodgeHeld = keyDown;
             if (keyDown) {
                 //cancel hyperdrive if active
                 HyperDriveComponent hyper = Mappers.hyper.get(player);
                 if (hyper != null && hyper.state == HyperDriveComponent.State.on) {
                     HyperDriveSystem.disengageHyperDrive(player, hyper);
                 }
-                //dodge in current movement direction, forward when neutral
-                //if (entityCFG.dodgeOnDodgeKey) {
+                //hold to charge the dodge impulse, released on key up
+                BarrelRollSystem.startDodgeCharge(player, barrelRoll);
+            } else {
+                //release dodge in current movement direction, forward when neutral
                 float offset = control.moveDirActive
                         ? control.moveAngle - control.angleTargetFace
                         : ShipControlSystem.movementAngleOffset(control);
-                BarrelRollSystem.dodge(player, barrelRoll, offset);
-                //}
+                BarrelRollSystem.releaseDodgeCharge(player, barrelRoll, offset);
             }
             return true;
         }

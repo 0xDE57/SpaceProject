@@ -190,6 +190,8 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         ControllableComponent control = Mappers.controllable.get(player);
         
         if (buttonCode == controller.getMapping().buttonA) {
+            BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+            control.dodgeHeld = buttonDown;
             if (buttonDown) {
                 control.movementMultiplier = 1;
 
@@ -198,17 +200,14 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
                     HyperDriveSystem.disengageHyperDrive(player, hyper);
                 }
                 
-                //dodge in current movement direction, forward when neutral
-                BarrelRollComponent barrelRoll = Mappers.barrelRoll.get(player);
+                //hold to charge the dodge impulse, released on button up
                 if (barrelRoll != null) {
-                    float dodgeAngleOffset;
-                    if (entityCFG.controllerTwinStick && control.moveDirActive) {
-                        //twin-stick: dodge along the move stick vector, relative to facing
-                        dodgeAngleOffset = control.moveAngle - control.angleTargetFace;
-                    } else {
-                        dodgeAngleOffset = ShipControlSystem.movementAngleOffset(control);
-                    }
-                    BarrelRollSystem.dodge(player, barrelRoll, dodgeAngleOffset);
+                    BarrelRollSystem.startDodgeCharge(player, barrelRoll);
+                }
+            } else {
+                //release dodge in current movement direction, forward when neutral
+                if (barrelRoll != null) {
+                    BarrelRollSystem.releaseDodgeCharge(player, barrelRoll, dodgeAngleOffset(control));
                 }
             }
             
@@ -507,6 +506,15 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         }
 
         return false;
+    }
+    
+    /** Dodge/charge-release direction relative to facing: move stick vector in twin-stick mode, else movement keys. */
+    private float dodgeAngleOffset(ControllableComponent control) {
+        if (entityCFG.controllerTwinStick && control.moveDirActive) {
+            //twin-stick: dodge along the move stick vector, relative to facing
+            return control.moveAngle - control.angleTargetFace;
+        }
+        return ShipControlSystem.movementAngleOffset(control);
     }
     
     private void logControllerStatus(Controller controller, String status, boolean connected) {

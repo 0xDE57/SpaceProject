@@ -893,8 +893,11 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         shape.setColor(Color.BLACK);
 
         ControllableComponent control = Mappers.controllable.get(entity);
+        BarrelRollComponent roll = Mappers.barrelRoll.get(entity);
+        boolean charging = BarrelRollSystem.isCharging(roll);
+        //purple tint only during the post-release dodge flash, not while charging
         if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
-            boolean dodging = !isShieldActive(entity) && BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity));
+            boolean dodging = !isShieldActive(entity) && BarrelRollSystem.isDodgeActive(roll);
             shape.setColor(dodging ? uiCFG.engineBoost : uiCFG.engineFire);
         }
         shape.rect(x, y + (height * 0.5f), width, 1);
@@ -915,6 +918,37 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         int barXRight = Gdx.graphics.getWidth() / 2 + uiCFG.playerHPBarWidth / 2;
         int x1 = barXRight + radius + 10;
         int y1 = uiCFG.playerHPBarY;
+
+        //dodge charge/cooldown ring: grows on the velocity gauge while charging, drains away during cooldown
+        float ringRatio = BarrelRollSystem.indicatorRatio(roll);
+        if (ringRatio > 0) {
+            float ringRadius = radius * ringRatio;
+            //purple while charging, fades toward slate as the cooldown drains
+            cacheColor.set(uiCFG.engineBoost);
+            if (ringRatio >= 1) {
+                //max charged: flash purple<->white until released
+                float anim = (float) Math.sin(statusAnim);
+                cacheColor.set(uiCFG.engineBoost).lerp(Color.WHITE, 0.5f + 0.5f * anim);
+            } else if (!charging) {
+                cacheColor.lerp(uiCFG.playerAmmoBarRechargeColor, 1 - ringRatio);
+            }
+            cacheColor.a = 0.35f;
+            shape.setColor(cacheColor);
+            shape.circle(x1, y1, ringRadius);
+        }
+
+        if (charging) {
+            //aim tick at the rim showing which way the charged impulse will fire on release
+            float offset = control.moveDirActive ? control.moveAngle - control.angleTargetFace
+                    : ShipControlSystem.movementAngleOffset(control);
+            float releaseAngle = control.angleTargetFace + offset;
+            Vector2 tickInner = MyMath.vector(releaseAngle, radius - 6).add(x1, y1);
+            Vector2 tickOuter = MyMath.vector(releaseAngle, radius + 5).add(x1, y1);
+            cacheColor.set(Color.WHITE).lerp(uiCFG.engineBoost, 0.4f);
+            shape.setColor(cacheColor);
+            shape.rectLine(tickInner.x, tickInner.y, tickOuter.x, tickOuter.y, 3);
+        }
+
         Vector2 vel = MyMath.vector(physics.body.getLinearVelocity().angleRad(), radius).add(x1, y1);
         shape.rectLine(x1, y1, vel.x,  vel.y, 2);
         Vector2 facing = MyMath.vector(physics.body.getAngle(), radius).add(x1, y1);
@@ -988,6 +1022,7 @@ public class HUDSystem extends EntitySystem implements IRequireGameContext, IScr
         PhysicsComponent physics = Mappers.physics.get(entity);
         if (physics != null) {
             ControllableComponent control = Mappers.controllable.get(entity);
+            //purple tint only during the post-release dodge flash, not while charging
             if (control.moveForward || control.moveBack || control.moveLeft || control.moveRight) {
                 boolean dodging = !isShieldActive(entity) && BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity));
                 tempColor = dodging ? uiCFG.engineBoost : uiCFG.engineFire;

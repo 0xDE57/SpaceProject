@@ -23,6 +23,7 @@ public class ControllableComponent implements Component {
     public boolean changeVehicle;
     public boolean interact;
     public boolean canTransition;
+    public boolean dodgeHeld;
     
     //timers
     public SimpleTimer timerVehicle;
