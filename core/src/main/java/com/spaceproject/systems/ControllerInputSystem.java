@@ -368,10 +368,8 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
             logAxis(controller, axisCode, value);
         }
 
-        if (GameScreen.isPaused()) return false;
-        if (players.size() == 0) return false;
-        
-        //update axis
+        //always update axis cache, even when paused or dead: else releasing the trigger during
+        //death leaves r2 cached high, and the first axis event after respawn re-triggers attack
         if (axisCode == controller.getMapping().axisLeftX) {
             leftStickHorAxis = value;
         }
@@ -391,6 +389,9 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
         if (axisCode == 5 /* controller.getMapping().buttonR2*/) {
             r2 = value;
         }
+        
+        if (GameScreen.isPaused()) return false;
+        if (players.size() == 0) return false;
         
         Entity player = players.first();
         ControllableComponent control = Mappers.controllable.get(player);
@@ -568,6 +569,14 @@ public class ControllerInputSystem extends EntitySystem implements ControllerLis
     
     /** Clear mode-specific modifiers, called when the control scheme is switched. */
     public void resetControlModes() {
+        //stick/trigger may have been held when unplugged or switched, don't let stale values persist
+        leftStickHorAxis = 0;
+        leftStickVertAxis = 0;
+        rightStickHorAxis = 0;
+        rightStickVertAxis = 0;
+        l2 = 0;
+        r2 = 0;
+        r2Hold = false;
         aimModifierHeld = false;
         autoFacing = true;
         followCharge = 0;
