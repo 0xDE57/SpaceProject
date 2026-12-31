@@ -141,7 +141,7 @@ public class SoundSystem extends EntitySystem implements Disposable {
         return stopped;
     }
 
-    public void shipEngineAmbient(SoundComponent sound, boolean active, float velocity, float angleDelta, float deltaTime) {
+    public void shipEngineAmbient(SoundComponent sound, boolean active, boolean boost, float velocity, float angleDelta, float deltaTime) {
         String key = shipEngineAmbientFile;
         BufferedSoundSource currentSource = sound.sources.get(key);
         if (active) {
@@ -154,6 +154,8 @@ public class SoundSystem extends EntitySystem implements Disposable {
             }
             float relVel = velocity / Box2DPhysicsSystem.getVelocityLimit();
             float pitch = MathUtils.map(0f,  1f, 0.5f, 2.0f, relVel);
+            if (boost)
+                pitch = MathUtils.clamp(pitch * 1.2f, 0.5f, 2.0f);
             currentSource.setPitch(pitch);
             float interp = 1;// Interpolation.exp10In.apply(relVel);
             //DebugSystem.addDebugText(1-interp+ "", 500, 500);

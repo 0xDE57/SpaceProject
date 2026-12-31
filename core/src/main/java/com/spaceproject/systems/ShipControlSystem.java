@@ -64,7 +64,7 @@ public class ShipControlSystem extends IteratingSystem {
 
         if (!canControlShip(entity)) {
             SoundComponent sound = Mappers.sound.get(entity);
-            soundSys.shipEngineAmbient(sound, false, 0,  0,0);
+            soundSys.shipEngineAmbient(sound, false, false, 0,  0,0);
             return;
         }
         
@@ -99,8 +99,9 @@ public class ShipControlSystem extends IteratingSystem {
             //todo: separate active sound per jet: forward,left,right,reverse(left+right)
             //soundSys.shipEngineActive(engineActive, 1); //active noise from jets.
             SoundComponent sound = Mappers.sound.get(entity);
+            boolean boost = BarrelRollSystem.isDodgeActive(Mappers.barrelRoll.get(entity));
             float deltaAngle = physics.body.getLinearVelocity().angleRad() - angle;
-            soundSys.shipEngineAmbient(sound, engineActive, velocity, deltaAngle, deltaTime);
+            soundSys.shipEngineAmbient(sound, engineActive, boost, velocity, deltaAngle, deltaTime);
             //soundSys.shipEngineAmbient(sound, engineActive, velocity + 0.2f);
             // 1. pitch modulation to indicate velocity
             // 2. second modulation for change of dir, g-force?
