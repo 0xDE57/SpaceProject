@@ -28,6 +28,7 @@ public class ShipControlSystem extends IteratingSystem {
     
     private final float offsetDist = 1.5f;//TODO: dynamic based on ship size
     private final float faceRotSpeed = 8f;
+    private static final float jetVisualThreshold = 0.35f;
     
     private final EntityConfig entityCFG = SpaceProject.configManager.getConfig(EntityConfig.class);
     private ImmutableArray<Entity> planets;
@@ -157,10 +158,10 @@ public class ShipControlSystem extends IteratingSystem {
         float relativeAngle = moveAngle - control.angleTargetFace;
         float forward = MathUtils.cos(relativeAngle);
         float lateral = MathUtils.sin(relativeAngle);
-        control.moveForward = forward >= 0;
-        control.moveBack = forward < 0;
-        control.moveLeft = lateral > 0.35f;
-        control.moveRight = lateral < -0.35f;
+        control.moveForward = forward > jetVisualThreshold;
+        control.moveBack = forward < -jetVisualThreshold;
+        control.moveLeft = lateral > jetVisualThreshold;
+        control.moveRight = lateral < -jetVisualThreshold;
     }
     
     private void faceTarget(ControllableComponent control, PhysicsComponent physicsComp, float delta) {
