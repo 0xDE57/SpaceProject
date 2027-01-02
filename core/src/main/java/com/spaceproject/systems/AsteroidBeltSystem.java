@@ -82,6 +82,7 @@ public class AsteroidBeltSystem extends EntitySystem {
  
     private final DelaunayTriangulator delaunay = new DelaunayTriangulator();
     private final float minAsteroidSize = 100; //anything smaller than this will not create more
+    private final float smallShatterArea = 400;
     private final float maxDriftAngle = 0.05f; //angular drift when shatter
     private final float minDriftAngle = 0.01f;
     private final Vector2 center = new Vector2();
@@ -472,6 +473,10 @@ public class AsteroidBeltSystem extends EntitySystem {
         
         //todo: could add some variation in parameters
         ShatterMode mode = randomShatterMode ? ShatterMode.random() : asteroid.composition.getShatterMode();
+        if (asteroid.area < smallShatterArea) {
+            //small asteroids shatter from centroid only, otherwise creates too small or thin slivers
+            mode = ShatterMode.CENTROID;
+        }
         float[] newPoly;
         switch (mode) {
             case CENTROID:
